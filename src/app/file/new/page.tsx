@@ -49,6 +49,7 @@ import { lookupRejection } from "@/lib/adapters/rejection-codes";
 import {
   TAX_PERIOD_MONTHS,
   WEIGHT_CATEGORIES,
+  calculateSoldVehicleCredit,
   calculateVehicleTax,
   calculateWeightIncreaseTax,
   getFilingDeadline,
@@ -353,6 +354,10 @@ function FileNewWizardInner() {
     [lines],
   );
   const netTaxDue = Math.max(0, Number((totalTaxDue - totalCredits).toFixed(2)));
+  const excessCredit =
+    formType !== "8849_SCH6"
+      ? Math.max(0, Number((totalCredits - totalTaxDue).toFixed(2)))
+      : 0;
   const deadline = useMemo(() => getFilingDeadline(taxYear, firstUsedMonth), [taxYear, firstUsedMonth]);
 
   const quote = useMemo(
@@ -382,7 +387,10 @@ function FileNewWizardInner() {
     }
     if (CREDIT_TYPES.has(lt)) {
       if (lt === "CREDIT_OVERPAID") return Number(draftLine.priorTaxPaid || 0);
-      return Number(draftLine.priorTaxPaid || calculateVehicleTax(cat, isLog, firstUsedMonth));
+      if (lt === "CREDIT" && draftLine.dispositionDate && draftLine.priorTaxPaid === undefined) {
+        return calculateSoldVehicleCredit(cat, isLog, draftLine.dispositionDate, firstUsedMonth);
+      }
+      return Number(draftLine.priorTaxPaid ?? calculateVehicleTax(cat, isLog, firstUsedMonth));
     }
     if (formType === "2290_AMEND" && amendedReason === "WEIGHT_INCREASE") {
       const priorCat = (draftLine.priorWeightCategory || "A") as WeightCategory;
@@ -828,7 +836,7 @@ function FileNewWizardInner() {
       if (!res.ok || !data.url) {
         setBannerError(
           data.error ||
-            "Stripe is in simulation mode. You can test card payments below using test card 4242...",
+          "Stripe is in simulation mode. You can test card payments below using test card 4242...",
         );
         return;
       }
@@ -1108,10 +1116,10 @@ function FileNewWizardInner() {
                   onClick={() => canClick && setStep(st.id)}
                   style={{ clipPath }}
                   className={`flex-1 py-2.5 px-4 text-xs text-center transition -ml-2 first:ml-0 ${isCurrent
-                      ? "bg-[#0073b7] text-white font-bold z-10 cursor-pointer"
-                      : isDone
-                        ? "bg-[#0284c7] text-white font-medium hover:bg-[#0369a1] cursor-pointer"
-                        : "bg-[#e9ecef] text-[#444444] font-normal cursor-not-allowed"
+                    ? "bg-[#0073b7] text-white font-bold z-10 cursor-pointer"
+                    : isDone
+                      ? "bg-[#0284c7] text-white font-medium hover:bg-[#0369a1] cursor-pointer"
+                      : "bg-[#e9ecef] text-[#444444] font-normal cursor-not-allowed"
                     }`}
                 >
                   {st.label}
@@ -1196,8 +1204,8 @@ function FileNewWizardInner() {
                           else setActiveVehicleTab("TAXABLE");
                         }}
                         className={`p-4 border text-center rounded-[2px] transition cursor-pointer flex flex-col items-center justify-between space-y-2 ${selected
-                            ? "bg-[#dbeafe] border-[#1e40af] ring-1 ring-[#1e40af]"
-                            : "bg-white border-[#cccccc] hover:bg-slate-50"
+                          ? "bg-[#dbeafe] border-[#1e40af] ring-1 ring-[#1e40af]"
+                          : "bg-white border-[#cccccc] hover:bg-slate-50"
                           }`}
                       >
                         <div className="font-semibold text-sm text-[#222]">{opt.title}</div>
@@ -1453,8 +1461,8 @@ function FileNewWizardInner() {
                   type="button"
                   onClick={() => setActiveVehicleTab(tb.id)}
                   className={`py-2.5 px-3 text-xs font-semibold rounded-[2px] transition cursor-pointer ${activeVehicleTab === tb.id
-                      ? "bg-[#1e40af] text-white shadow-xs ring-2 ring-[#0073b7]"
-                      : "bg-[#1d4ed8] hover:bg-[#1e40af] text-white opacity-85"
+                    ? "bg-[#1e40af] text-white shadow-xs ring-2 ring-[#0073b7]"
+                    : "bg-[#1d4ed8] hover:bg-[#1e40af] text-white opacity-85"
                     }`}
                 >
                   {tb.label} ({tb.count})
@@ -1613,6 +1621,20 @@ function FileNewWizardInner() {
                   Balance Due: <strong>${netTaxDue.toFixed(2)}</strong>
                 </div>
               </div>
+
+              {excessCredit > 0 && (
+                <div className="p-3 rounded-[2px] border border-amber-300 bg-amber-50 text-xs text-amber-900 flex items-start gap-2">
+                  <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                  <div>
+                    <strong>Excess Credit Alert (${excessCredit.toFixed(2)}):</strong> Your credits (
+                    <strong>${totalCredits.toFixed(2)}</strong>) exceed your Form 2290 tax due (
+                    <strong>${totalTaxDue.toFixed(2)}</strong>). Form 2290 Line 5 only offsets tax down to{" "}
+                    <strong>$0.00</strong>; please claim the remaining{" "}
+                    <strong>${excessCredit.toFixed(2)}</strong> refund separately on{" "}
+                    <strong>Form 8849 Schedule 6</strong>.
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -1702,17 +1724,17 @@ function FileNewWizardInner() {
                           value={routingNumber}
                           onChange={(e) => setRoutingNumber(e.target.value.replace(/\D/g, ""))}
                           className={`w-full border px-2.5 py-2 font-mono rounded bg-white ${routingNumber.length === 9
-                              ? validateAbaRouting(routingNumber).valid
-                                ? "border-emerald-500 focus:ring-emerald-500"
-                                : "border-rose-500 focus:ring-rose-500"
-                              : "border-[#cccccc]"
+                            ? validateAbaRouting(routingNumber).valid
+                              ? "border-emerald-500 focus:ring-emerald-500"
+                              : "border-rose-500 focus:ring-rose-500"
+                            : "border-[#cccccc]"
                             }`}
                         />
                         {routingNumber.length === 9 && (
                           <p
                             className={`text-[10px] ${validateAbaRouting(routingNumber).valid
-                                ? "text-emerald-700 font-medium"
-                                : "text-rose-600 font-medium"
+                              ? "text-emerald-700 font-medium"
+                              : "text-rose-600 font-medium"
                               }`}
                           >
                             {validateAbaRouting(routingNumber).valid
@@ -1747,8 +1769,8 @@ function FileNewWizardInner() {
                             setConfirmAccountNumber(e.target.value.replace(/\D/g, ""))
                           }
                           className={`w-full border px-2.5 py-2 font-mono rounded bg-white ${confirmAccountNumber && confirmAccountNumber !== accountNumber
-                              ? "border-rose-500"
-                              : "border-[#cccccc]"
+                            ? "border-rose-500"
+                            : "border-[#cccccc]"
                             }`}
                         />
                         {confirmAccountNumber && confirmAccountNumber !== accountNumber && (
@@ -2391,6 +2413,15 @@ function FileNewWizardInner() {
                       </tr>
                     </tbody>
                   </table>
+                  {excessCredit > 0 && (
+                    <div className="mx-3 mt-3 p-2.5 rounded-[2px] border border-amber-300 bg-amber-50 text-[11px] text-amber-900 text-left flex items-start gap-2">
+                      <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                      <span>
+                        <strong>${excessCredit.toFixed(2)} excess credit</strong> cannot be refunded on Form 2290. Claim it separately on{" "}
+                        <strong>Form 8849 Schedule 6</strong>.
+                      </span>
+                    </div>
+                  )}
                   <div className="p-4 text-center space-y-2.5 border-t border-[#e5e5e5] text-xs">
                     <div>View your tax Form 2290 PDF here</div>
                     {savedFiling && (
@@ -2897,21 +2928,49 @@ function FileNewWizardInner() {
                     <input
                       type="number"
                       step="0.01"
-                      value={draftLine.priorTaxPaid ?? 550}
+                      value={
+                        draftLine.priorTaxPaid ??
+                        (draftLine.lineType === "CREDIT" && draftLine.dispositionDate
+                          ? calculateSoldVehicleCredit(
+                            (draftLine.weightCategory || "V") as WeightCategory,
+                            Boolean(draftLine.isLogging),
+                            draftLine.dispositionDate,
+                            firstUsedMonth,
+                          )
+                          : 550)
+                      }
                       onChange={(e) =>
                         setDraftLine((d) => ({ ...d, priorTaxPaid: Number(e.target.value) }))
                       }
                       className="w-full border border-[#cccccc] px-2 py-1.5 bg-white"
                     />
+                    {draftLine.lineType === "CREDIT" && (
+                      <span className="block text-[10px] text-slate-500">
+                        Auto-prorated for remaining full months after Sale Date.
+                      </span>
+                    )}
                   </label>
                   <label className="block space-y-1">
                     <span className="font-bold">Sale / Disposition Date</span>
                     <input
                       type="date"
                       value={draftLine.dispositionDate || ""}
-                      onChange={(e) =>
-                        setDraftLine((d) => ({ ...d, dispositionDate: e.target.value }))
-                      }
+                      onChange={(e) => {
+                        const dateVal = e.target.value;
+                        setDraftLine((d) => {
+                          const cat = (d.weightCategory || "V") as WeightCategory;
+                          const isLog = Boolean(d.isLogging);
+                          const autoCredit =
+                            d.lineType === "CREDIT" && dateVal
+                              ? calculateSoldVehicleCredit(cat, isLog, dateVal, firstUsedMonth)
+                              : d.priorTaxPaid;
+                          return {
+                            ...d,
+                            dispositionDate: dateVal,
+                            priorTaxPaid: autoCredit,
+                          };
+                        });
+                      }}
                       className="w-full border border-[#cccccc] px-2 py-1.5 bg-white"
                     />
                   </label>

@@ -125,6 +125,37 @@ export function calculateWeightIncreaseTax(
 }
 
 /**
+ * IRS Form 2290 / Form 8849 Schedule 6 Sold/Destroyed/Stolen Vehicle Credit:
+ * Allowable credit equals the prorated tax for the remaining FULL months in the tax period
+ * AFTER the month of disposition (clamped by the months originally paid from firstUsedMonth).
+ * Example: Category V ($550) paid from July and sold in November -> Dec..June = 7/12 = $320.83.
+ * Sold in June -> 0 full months remaining = $0.00.
+ */
+export function calculateSoldVehicleCredit(
+  category: WeightCategory,
+  isLogging: boolean,
+  dispositionDate: string,
+  firstUsedMonth = 7,
+): number {
+  const info = WEIGHT_CATEGORY_MAP.get(category);
+  if (!info || category === "W" || !dispositionDate) return 0;
+
+  const parts = dispositionDate.split("-");
+  const dispositionMonth = parts.length >= 2 ? Number.parseInt(parts[1], 10) : NaN;
+  if (!Number.isFinite(dispositionMonth) || dispositionMonth < 1 || dispositionMonth > 12) {
+    return 0;
+  }
+
+  const paidMonths = getRemainingMonths(firstUsedMonth);
+  const remainingAfterSale = Math.max(0, getRemainingMonths(dispositionMonth) - 1);
+  const creditMonths = Math.max(0, Math.min(paidMonths, remainingAfterSale));
+  if (creditMonths === 0) return 0;
+
+  const annual = isLogging ? info.annualLoggingTax : info.annualStandardTax;
+  return Number(((annual * creditMonths) / 12).toFixed(2));
+}
+
+/**
  * REQ-REG-007: Statutory filing deadline (Aug 31 for July; end of month following first-use month).
  */
 export function getFilingDeadline(taxYear: string, firstUsedMonth: number): string {

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   WEIGHT_CATEGORIES,
   TAX_PERIOD_MONTHS,
+  calculateSoldVehicleCredit,
   calculateVehicleTax,
   calculateWeightIncreaseTax,
   getRemainingMonths,
@@ -99,6 +100,23 @@ test("Weight increase amendment calculates incremental difference and clamps >= 
 
   // Same category returns 0
   assert.equal(calculateWeightIncreaseTax("M", "M", true, 7), 0);
+});
+
+test("Sold vehicle credit prorates remaining full months after dispositionDate", () => {
+  // Cat V ($550) paid from July: sold in July -> 11/12 = $504.17
+  assert.equal(calculateSoldVehicleCredit("V", false, "2026-07-15", 7), 504.17);
+  // Sold in November -> Dec..June = 7/12 = $320.83
+  assert.equal(calculateSoldVehicleCredit("V", false, "2026-11-20", 7), 320.83);
+  // Sold in May -> June = 1/12 = $45.83
+  assert.equal(calculateSoldVehicleCredit("V", false, "2027-05-10", 7), 45.83);
+  // Sold in June -> 0 full months remaining = $0.00
+  assert.equal(calculateSoldVehicleCredit("V", false, "2027-06-01", 7), 0);
+  // Logging vehicle Cat V ($412.50) sold in November -> 7/12 = $240.63
+  assert.equal(calculateSoldVehicleCredit("V", true, "2026-11-20", 7), 240.63);
+  // Clamped by firstUsedMonth (if first used in May -> max 2 paid months; sold in Nov would clamp to 2)
+  assert.equal(calculateSoldVehicleCredit("V", false, "2026-11-20", 5), 91.67);
+  // Category W (suspended) -> $0.00
+  assert.equal(calculateSoldVehicleCredit("W", false, "2026-11-20", 7), 0);
 });
 
 test("Statutory filing deadlines handle July, mid-year, and December year rollover", () => {
