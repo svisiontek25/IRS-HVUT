@@ -184,7 +184,7 @@ function FileNewWizardInner() {
   // Step 2 UI Selection Flags
   const [enabledSections, setEnabledSections] = useState({
     TAXABLE: true,
-    SUSPENDED: true,
+    SUSPENDED: false,
     CREDIT_SOLD: false,
     CREDIT_LOW: false,
     PRIOR_SUSP: false,
