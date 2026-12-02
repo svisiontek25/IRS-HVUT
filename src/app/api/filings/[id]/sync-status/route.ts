@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getBusinessById, getFilingById, saveFiling, addAuditLog, addNotification } from "@/lib/hvut/db";
 import { TaxBanditsAdapter } from "@/lib/adapters/taxbandits-adapter";
+import { GideonTaxAdapter } from "@/lib/adapters/gideon-tax-adapter";
 
 export async function POST(
   request: Request,
@@ -21,8 +22,11 @@ export async function POST(
       );
     }
 
-    const adapter = new TaxBanditsAdapter();
-    const statusResult = await adapter.checkStatus(filing.irsSubmissionId);
+    const gideon = new GideonTaxAdapter();
+    const taxBandits = new TaxBanditsAdapter();
+    const statusResult = gideon.isConfigured()
+      ? await gideon.checkStatus(filing.irsSubmissionId)
+      : await taxBandits.checkStatus(filing.irsSubmissionId);
 
     let changed = false;
     if (statusResult.status === "ACCEPTED" && filing.status !== "ACCEPTED") {

@@ -10,7 +10,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node testing-toolkit/run-all-tests.mjs",
+    "test:api": "node testing-toolkit/run-api-smoke.mjs"
   },
   "dependencies": {
     "lucide-react": "^0.511.0",

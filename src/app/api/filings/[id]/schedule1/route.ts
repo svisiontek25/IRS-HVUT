@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getBusinessById, getFilingById, saveFiling, upsertBusiness } from "@/lib/hvut/db";
 import { pdfGenerator } from "@/lib/hvut/filing-service";
+import { GideonTaxAdapter } from "@/lib/adapters/gideon-tax-adapter";
 import { BusinessEntity, ReturnFiling } from "@/lib/adapters/types";
 
 export async function GET(
@@ -40,6 +41,27 @@ export async function GET(
   const business = getBusinessById(filing.businessId);
   if (!business) {
     return NextResponse.json({ error: "Business not found" }, { status: 404 });
+  }
+
+  // If Gideon Tax is configured and filing has a Gideon UUID, fetch official IRS-stamped Schedule 1 PDF
+  const gideon = new GideonTaxAdapter();
+  if (
+    gideon.isConfigured() &&
+    filing.irsSubmissionId &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+      filing.irsSubmissionId,
+    )
+  ) {
+    const gideonPdf = await gideon.downloadSchedule1Pdf(filing.irsSubmissionId);
+    if (gideonPdf) {
+      return new NextResponse(Buffer.from(gideonPdf), {
+        status: 200,
+        headers: {
+          "Content-Type": "application/pdf",
+          "Content-Disposition": `inline; filename="IRS-Stamped-Schedule1-${filing.id}.pdf"`,
+        },
+      });
+    }
   }
 
   // If a real IRS-stamped Schedule 1 PDF URL is recorded (from TaxBandits/IRS), stream it

@@ -1,5 +1,6 @@
 import { SimulatedMefAdapter } from "../adapters/mef-simulator";
 import { TaxBanditsAdapter } from "../adapters/taxbandits-adapter";
+import { GideonTaxAdapter } from "../adapters/gideon-tax-adapter";
 import { StripeAdapter } from "../adapters/stripe-adapter";
 import { MockCheckoutAdapter } from "../adapters/payment-simulator";
 import { MockWatermarkedPdfAdapter } from "../adapters/pdf-generator";
@@ -132,10 +133,15 @@ export async function checkoutAndTransmitFiling(params: {
     }
   }
 
-  // 2. Transmit to IRS Gateway (TaxBandits if configured, else MeF Simulator)
+  // 2. Transmit to IRS Gateway (Gideon Tax -> TaxBandits -> MeF Simulator)
   const config = getSimulatorConfig();
+  const gideon = new GideonTaxAdapter();
   const taxBandits = new TaxBanditsAdapter();
-  const mef = taxBandits.isConfigured() ? taxBandits : new SimulatedMefAdapter(config);
+  const mef = gideon.isConfigured()
+    ? gideon
+    : taxBandits.isConfigured()
+      ? taxBandits
+      : new SimulatedMefAdapter(config);
   const existingAcceptedVins = getAcceptedVinsForBusinessTaxYear(
     business.id,
     filing.taxYear,

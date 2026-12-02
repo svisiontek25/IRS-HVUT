@@ -1,0 +1,6 @@
+VIN,UnitNumber,WeightCategory,IsLogging,IsAgricultural
+1FUJGLD5XNL100001,QA-101,V,false,false
+1XKJGLD57NL100002,QA-102,V,true,false
+1XPJGLD56NL100003,QA-103,A,false,false
+3AKJGLD57NL100004,QA-104,G,false,false
+2HSJGLD56NL100005,QA-105,W,false,true

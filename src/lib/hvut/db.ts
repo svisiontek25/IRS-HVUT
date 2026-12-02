@@ -16,6 +16,12 @@ import {
 } from "../adapters/types";
 
 function resolveDataDir(): string {
+  if (process.env.HVUT_DATA_DIR) {
+    if (!fs.existsSync(process.env.HVUT_DATA_DIR)) {
+      fs.mkdirSync(process.env.HVUT_DATA_DIR, { recursive: true });
+    }
+    return process.env.HVUT_DATA_DIR;
+  }
   if (process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME) {
     return path.join(os.tmpdir(), "irs-hvut-data");
   }
@@ -532,7 +538,14 @@ export function getSimulatorConfig(): SimulatorConfig {
 export function updateSimulatorConfig(partial: Partial<SimulatorConfig>): SimulatorConfig {
   const db = getDb();
   const current = getSimulatorConfig();
-  const next = { ...current, ...partial };
+  const next: SimulatorConfig = {
+    mode: partial.mode ?? current.mode,
+    simulatedDelayMs: partial.simulatedDelayMs ?? current.simulatedDelayMs,
+    forcedRejectCode: partial.forcedRejectCode ?? current.forcedRejectCode,
+    efin: partial.efin ?? current.efin,
+    etin: partial.etin ?? current.etin,
+    softwareId: partial.softwareId ?? current.softwareId,
+  };
   db.prepare(
     `UPDATE simulator_config
      SET mode = ?, simulated_delay_ms = ?, forced_reject_code = ?, efin = ?, etin = ?, software_id = ?

@@ -1,0 +1,181 @@
+﻿Test Case ID,Module,Sub-Module / Screen,Priority,Test Type,Test Title,Preconditions,Test Steps,Test Data,Expected Result,Actual Result,Status,Tested By,Test Date,Defect / Bug ID,Notes / Comments
+TC-NAV-001,1. Public Landing & Navigation,Homepage (/),High,Positive,Verify Homepage loads for unauthenticated visitor,User is signed out (clear localStorage or open Incognito browser).,"1. Navigate to application root URL (/).
+2. Inspect hero banner, pricing callout ($7.99), Quick Sign-In card, and top navigation.",URL: /,"Homepage renders without errors. ""Register Free Account"" and ""Sign In"" buttons are visible. Public nav shows Home, Tax Calculator, Sign In, Register Free.",,Not Run,,,,
+TC-NAV-002,1. Public Landing & Navigation,Route Guard (AppShell),Critical,Negative,Verify unauthenticated user is redirected from protected routes to /login,User is signed out.,"1. Manually enter /dashboard in the browser URL bar.
+2. Repeat for /file/new, /businesses/new, /post-filing, and /admin.","Protected URLs: /dashboard, /file/new, /businesses/new, /post-filing, /admin",AppShell immediately redirects unauthenticated user to /login for every protected route.,,Not Run,,,,
+TC-NAV-003,1. Public Landing & Navigation,Homepage Quick Sign-In,High,Positive,Verify Quick Sign-In form on Homepage works for valid user,User account exists in database with at least one business.,"1. On Homepage (/), locate Quick Sign-In card.
+2. Enter valid Email and Password.
+3. Click Sign In.",Email: sandeep@gmail.com | Pass: sandeep123,User is authenticated and redirected directly to /dashboard. Header updates to show authenticated navigation items and user account dropdown.,,Not Run,,,,
+TC-NAV-004,1. Public Landing & Navigation,Homepage Quick Sign-In,Medium,Negative,Verify Quick Sign-In shows error for invalid credentials,User is on Homepage (/).,"1. Enter unregistered email or wrong password in Quick Sign-In.
+2. Click Sign In.",Email: wrong@test.com | Pass: badpass,"Inline red error message displays (""Invalid email or password...""). User remains on Homepage.",,Not Run,,,,
+TC-NAV-005,1. Public Landing & Navigation,Responsive Navigation,Medium,UI/UX,Verify mobile navigation bar displays on narrow viewports,User is signed in.,"1. Resize browser window to 375x812 (mobile width) or use DevTools device toolbar.
+2. Inspect header and navigation links.",Viewport: 375x812,Desktop nav collapses cleanly; horizontal scrollable mobile nav bar appears below header with all navigation tabs clickable.,,Not Run,,,,
+TC-REG-001,2. User Registration,Register (/register),Critical,Positive,Register a new user account with valid details,User is on /register and email is not yet registered.,"1. Enter First Name, Last Name, unique Email, Phone.
+2. Enter Password (>= 6 chars) and matching Confirm Password.
+3. Click Create Free Account.",First: John | Last: Doe | Email: john.doe.test@example.com | Phone: 555-234-5678 | Pass: Test1234,POST /api/auth/register returns 200/201. User is redirected to /login?registered=1 with green confirmation banner.,,Not Run,,,,
+TC-REG-002,2. User Registration,Register (/register),High,Negative,Reject registration when password is shorter than 6 characters,User is on /register.,"1. Fill all required fields.
+2. Enter 5-character password in Password and Confirm Password.
+3. Attempt to submit.",Password: 12345,Validation indicator shows minimum 6 characters not met; registration is blocked or returns validation error.,,Not Run,,,,
+TC-REG-003,2. User Registration,Register (/register),High,Negative,Reject registration when Password and Confirm Password do not match,User is on /register.,"1. Enter ""Test1234"" in Password.
+2. Enter ""Test5678"" in Confirm Password.
+3. Click Create Free Account.",Pass: Test1234 | Confirm: Test5678,"Live indicator shows ""Passwords do not match"" in red; form submission displays ""Passwords do not match."" error.",,Not Run,,,,
+TC-REG-004,2. User Registration,Register (/register),High,Negative,Reject duplicate email registration,sandeep@gmail.com already exists in database.,"1. Enter sandeep@gmail.com as Email.
+2. Fill valid name, phone, and matching passwords.
+3. Click Create Free Account.",Email: sandeep@gmail.com,API rejects request with 409/400 error; UI displays error indicating email is already registered.,,Not Run,,,,
+TC-REG-005,2. User Registration,Register (/register),Low,UI/UX,Verify Show/Hide password toggle on registration form,User is on /register.,"1. Type password into Password and Confirm Password.
+2. Click ""Show passwords"" button.
+3. Click ""Hide passwords"" button.",Pass: Secret99,"Inputs toggle between masked (type=""password"") and plain text (type=""text"") cleanly.",,Not Run,,,,
+TC-AUTH-001,3. Login & Session,Login (/login),Critical,Positive,First-time user without business redirects to Business Onboarding,Newly registered user (no business entities owned yet).,"1. Navigate to /login.
+2. Enter new user email and password.
+3. Click Sign In.",New user credentials from TC-REG-001,Login succeeds and redirects automatically to /businesses/new?onboarding=1.,,Not Run,,,,
+TC-AUTH-002,3. Login & Session,Login (/login),Critical,Positive,Returning user with business redirects to Dashboard,User owns at least one business entity.,"1. Navigate to /login.
+2. Enter valid credentials.
+3. Click Sign In.",Email: sandeep@gmail.com | Pass: sandeep123,Login succeeds and redirects directly to /dashboard.,,Not Run,,,,
+TC-AUTH-003,3. Login & Session,Login (/login),High,Negative,Verify error message on wrong password,User is on /login.,"1. Enter valid email and incorrect password.
+2. Click Sign In.",Email: sandeep@gmail.com | Pass: wrongpassword,"401 response; inline error alert displays ""Invalid email or password. Please check your credentials.""",,Not Run,,,,
+TC-AUTH-004,3. Login & Session,Session Persistence,High,Positive,Verify user session persists across browser page refresh,User is logged in on /dashboard.,"1. Press F5 / browser reload on /dashboard.
+2. Verify page state.",localStorage key: irs_hvut_active_user,User remains authenticated on /dashboard with active business and filings still loaded.,,Not Run,,,,
+TC-AUTH-005,3. Login & Session,Sign Out (AppShell),High,Positive,Verify Sign Out clears session and prevents back-access,User is logged in.,"1. Click user account dropdown in top-right header.
+2. Click ""Sign Out"".
+3. Attempt to navigate to /dashboard.",N/A,User is redirected to /login. Subsequent visit to /dashboard redirects back to /login.,,Not Run,,,,
+TC-AUTH-006,3. Login & Session,Login (/login),Low,UI/UX,Verify Forgot Password help hint displays on click,User is on /login.,"1. Click ""Forgot Password?"" link.",N/A,Amber info box appears explaining how to contact support or reset portal access.,,Not Run,,,,
+TC-CALC-001,4. Public Tax Calculator,Tax Calculator (/tax-calculator),High,Positive,"Calculate full-year tax for Category V (75,000+ lbs), July First Use",User is on /tax-calculator (works logged in or logged out).,"1. Select First Used Month: July (12 months).
+2. Select Weight Category: V (Over 75,000 lbs).
+3. Keep Logging unchecked.",Month: July | Weight: V | Logging: No,Calculated HVUT tax displays $550.00.,,Not Run,,,,
+TC-CALC-002,4. Public Tax Calculator,Tax Calculator (/tax-calculator),High,Positive,"Calculate full-year tax for Category A (55,000 lbs), July First Use",User is on /tax-calculator.,"1. Select First Used Month: July.
+2. Select Weight Category: A (55,000 lbs).
+3. Keep Logging unchecked.",Month: July | Weight: A | Logging: No,Calculated HVUT tax displays $100.00.,,Not Run,,,,
+TC-CALC-003,4. Public Tax Calculator,Tax Calculator (/tax-calculator),High,Boundary,Verify prorated tax calculation for mid-year First Used Month (October = 9/12),User is on /tax-calculator.,"1. Select First Used Month: October.
+2. Select Weight Category: V (Over 75,000 lbs).
+3. Keep Logging unchecked.",Month: October (9/12 of $550),Calculated prorated tax equals $412.50 (9/12 * $550).,,Not Run,,,,
+TC-CALC-004,4. Public Tax Calculator,Tax Calculator (/tax-calculator),High,Boundary,Verify prorated tax calculation for June First Used Month (1/12),User is on /tax-calculator.,"1. Select First Used Month: June.
+2. Select Weight Category: V (Over 75,000 lbs).
+3. Keep Logging unchecked.",Month: June (1/12 of $550),Calculated prorated tax equals $45.83.,,Not Run,,,,
+TC-CALC-005,4. Public Tax Calculator,Tax Calculator (/tax-calculator),High,Positive,Verify 25% Logging / Forestry discount calculation,User is on /tax-calculator.,"1. Select First Used Month: July.
+2. Select Weight Category: V (Over 75,000 lbs).
+3. Check ""Logging Vehicle (25% reduction)"".",Month: July | Weight: V | Logging: Yes,Calculated tax displays $412.50 (75% of $550.00).,,Not Run,,,,
+TC-CALC-006,4. Public Tax Calculator,Tax Calculator (/tax-calculator),Medium,Positive,"Verify Category W (Suspended <= 5,000 miles) returns $0.00 tax",User is on /tax-calculator.,1. Select Weight Category: W (Suspended / Exempt).,Weight: W,Calculated HVUT tax displays $0.00.,,Not Run,,,,
+TC-CALC-007,4. Public Tax Calculator,Tax Calculator (/tax-calculator),Medium,Positive,"Verify ""Start Filing Form 2290"" CTA routing",Test both logged-out and logged-in states.,"1. While logged out, click Start Filing CTA.
+2. Log in, return to /tax-calculator, and click CTA again.",N/A,Logged out -> routes to /login. Logged in -> routes to /file/new.,,Not Run,,,,
+TC-GUIDE-001,5. User Guide,User Guide (/user-guide),Medium,Positive,Verify all 6 guide category tabs switch slides properly,User navigates to /user-guide.,"1. Click each category tab: ""2290 e-file"", ""Exceed Mileage"", ""Increase Gross Weight"", ""VIN Correction"", ""2290 Sold Credits"", ""Bulk Upload / Import Vehicles"".
+2. Observe slide image, title, and caption.",N/A,Each tab updates the carousel with authentic IRS-HVUT screenshots and instructions without broken images.,,Not Run,,,,
+TC-GUIDE-002,5. User Guide,User Guide (/user-guide),Low,UI/UX,"Verify slide carousel navigation buttons (First, Prev, Next, Last)","User is on /user-guide under ""2290 e-file"" tab (11 slides).","1. Click Next arrow.
+2. Click Last arrow.
+3. Click Prev arrow.
+4. Click First arrow.",N/A,Slide index and pill highlight update accurately on every click; boundary buttons disable at first/last slide.,,Not Run,,,,
+TC-GUIDE-003,5. User Guide,User Guide (/user-guide),Medium,Positive,Verify deep-link CTA launches wizard with matching Form Type,User is logged in and on /user-guide.,"1. Select ""VIN Correction"" category.
+2. Click the action button to start e-filing.",Expected URL: /file/new?formType=2290_VIN_CORR,Navigates to /file/new with VIN Correction pre-selected.,,Not Run,,,,
+TC-BIZ-001,6. Business Entity Profile,Add Business (/businesses/new),Critical,Positive,Create a new Business Entity with valid EIN and Signing Authority,User is authenticated.,"1. Navigate to /businesses/new.
+2. Enter Legal Business Name ""ACME FREIGHT LLC"".
+3. Verify Name Control auto-populates (""ACME"").
+4. Enter EIN ""12-3456789"", Address, City, State, ZIP, Phone, Point of Contact, and Signing Authority.
+5. Click Save.",Name: ACME FREIGHT LLC | EIN: 12-3456789 | NameControl: ACME | State: TX | ZIP: 75001,"POST /api/businesses succeeds. Business is saved to SQLite, set as active business, and user redirects to /dashboard.",,Not Run,,,,
+TC-BIZ-002,6. Business Entity Profile,Add Business (/businesses/new),High,Negative,Validate EIN format requires 9 digits,User is on /businesses/new.,"1. Enter invalid/short EIN (e.g., ""12-345"").
+2. Fill other required fields.
+3. Click Save.",EIN: 12-345,Form submission is blocked; validation error indicates EIN must be 9 digits (XX-XXXXXXX).,,Not Run,,,,
+TC-BIZ-003,6. Business Entity Profile,Edit Business (/businesses/new?editBusinessId=...),High,Positive,Edit existing Business Entity Name Control and Address,User has at least one business.,"1. On /dashboard, click ""Edit Business"".
+2. Modify Name Control or Street Address.
+3. Click Save.",Updated Address: 500 Highway Blvd,Existing fields load pre-populated. Saving updates database and reflects new details on /dashboard and generated PDFs.,,Not Run,,,,
+TC-BIZ-004,6. Business Entity Profile,Third-Party Designee,Medium,Positive,Save optional Third-Party Designee information,User is on /businesses/new.,"1. Enable Third-Party Designee section.
+2. Enter Designee Name, Phone, and 5-digit PIN.
+3. Save business.",Designee: Jane CPA | Phone: 555-888-9999 | PIN: 54321,Third-Party Designee details persist in business record and appear in Form 2290 XML/PDF.,,Not Run,,,,
+TC-DASH-001,7. Client Return Dashboard,Dashboard (/dashboard),Critical,Positive,Switch between multiple businesses in My Business dropdown,User owns 2 or more businesses with separate filings.,"1. Open /dashboard.
+2. Select Business A in ""My Business"" dropdown.
+3. Observe Return Summary table.
+4. Switch to Business B.","Businesses: Business A, Business B","Return Summary table, Saved Fleet VIN count, and Name Control update immediately to reflect only the selected business.",,Not Run,,,,
+TC-DASH-002,7. Client Return Dashboard,Carry-Forward Fleet,High,Positive,Carry-Forward Fleet creates pre-populated draft for 2026-2027,Active business has at least 1 saved vehicle in fleet.,"1. On /dashboard, click ""Carry-Forward Fleet"".
+2. Wait for API response.",POST /api/businesses/{id}/carry-forward,New draft filing is created with all saved fleet VINs and categories copied over; user is navigated to /file/new?editFilingId=... to review.,,Not Run,,,,
+TC-DASH-003,7. Client Return Dashboard,Sync IRS Status,High,Positive,Sync IRS Status updates pending/transmitted filing,A filing exists in TRANSMITTED_TO_IRS or QUEUED status.,"1. On /dashboard, click ""Sync IRS Status"" button in the filing row.
+2. Observe status update.",POST /api/filings/{id}/sync-status,"Banner shows updated IRS status; if accepted, status badge changes to ""Schedule 1 Ready"" and Schedule 1 PDF button becomes active.",,Not Run,,,,
+TC-DASH-004,7. Client Return Dashboard,MeF XML Modal,Medium,Positive,View IRS MeF XML payload from Dashboard,A transmitted or accepted filing exists.,"1. On /dashboard, click ""View XML"" for a submitted return.
+2. Inspect XML modal.",N/A,"Modal opens displaying valid Form 2290 XML containing business EIN, Name Control, tax year, and reported VINs.",,Not Run,,,,
+TC-WIZ-001,8. Filing Wizard - Step 1,Get Started (/file/new?step=1),Critical,Positive,Configure Original Form 2290 return in Step 1,"User clicked ""Start My New Return"" on Dashboard.","1. Verify active business.
+2. Select Return Type: Form 2290.
+3. Select Tax Year: 2026-2027.
+4. Select First Used Month: July.
+5. Click Next.",FormType: 2290_ORIG | Year: 2026-2027 | FUM: July,Draft state is saved and wizard advances to Step 2.,,Not Run,,,,
+TC-WIZ-002,8. Filing Wizard - Step 1,Get Started (/file/new?step=1),Medium,Positive,Select Address Change and Final Return checkboxes,User is on Wizard Step 1.,"1. Check ""Address Change"" and ""Final Return"" checkboxes.
+2. Proceed to Step 7 and check Form 2290 PDF.","addressChange=true, finalReturn=true",Flags persist across steps and are reflected in generated Form 2290 XML and PDF checkboxes.,,Not Run,,,,
+TC-WIZ-003,8. Filing Wizard - Step 1,Draft Persistence,High,Positive,Save Draft & Exit preserves progress on Dashboard,User is in Wizard Step 1 or Step 3 with unsaved/entered data.,"1. Click ""Save & Exit"" / Save Draft.
+2. Return to /dashboard.
+3. Click ""Edit / Continue"" on the draft row.",Status: DRAFT,"Draft appears on Dashboard as ""Not Submitted"". Re-opening restores all previously entered data.",,Not Run,,,,
+TC-WIZ-004,8. Filing Wizard - Step 2,Reporting Vehicles (/file/new?step=2),High,Positive,Select Taxable and Suspended vehicle reporting options,User completed Step 1 for 2290_ORIG.,"1. Check Taxable Vehicles and Suspended Vehicles.
+2. Click Next.","Taxable=true, Suspended=true",Wizard advances to Step 3 showing sections/options for both Taxable and Suspended vehicles.,,Not Run,,,,
+TC-WIZ-005,8. Filing Wizard - Step 2,Amendment Selection (/file/new?step=2),High,Positive,Select Amendment reason when Return Type is 2290_AMEND,User selected Form 2290 Amendment in Step 1.,"1. On Step 2, choose ""Increase in Taxable Gross Weight"" (or ""Suspended Vehicle Exceeded Mileage Limit"").
+2. Click Next.",amendedReason: WEIGHT_INCREASE or MILEAGE_EXCEEDED,Wizard advances to Step 3 tailored to the selected amendment calculation rules.,,Not Run,,,,
+TC-WIZ-006,8. Filing Wizard - Step 3,Vehicle Info (/file/new?step=3),Critical,Positive,Add a valid Taxable Vehicle with 17-char ISO-valid VIN,User is on Wizard Step 3.,"1. Enter valid 17-char VIN (or click Generate Test VIN).
+2. Select Weight Category (e.g., V - Over 75,000 lbs).
+3. Click Add Vehicle.",VIN: 1FUJGLDR5CSBP8891 (or generated valid VIN) | Weight: V,Vehicle is added to fleet table; tax calculates automatically based on First Used Month; Total Tax Due updates.,,Not Run,,,,
+TC-WIZ-007,8. Filing Wizard - Step 3,VIN Validation (/file/new?step=3),Critical,Negative,Reject VIN shorter or longer than 17 characters,User is on Wizard Step 3.,"1. Enter 16-character VIN.
+2. Attempt to add vehicle.",VIN: 1FUJGLDR5CSBP889,"Validation error displays: ""VIN must be exactly 17 characters (found 16)."" Vehicle is not added.",,Not Run,,,,
+TC-WIZ-008,8. Filing Wizard - Step 3,VIN Validation (/file/new?step=3),Critical,Negative,"Reject VIN containing forbidden letters I, O, or Q",User is on Wizard Step 3.,"1. Enter 17-char VIN containing letter ""O"", ""I"", or ""Q"".
+2. Attempt to add vehicle.",VIN: 1FUJGLDR5CSBPO891,"Validation error displays: ""VIN cannot contain the letters I, O, or Q."" Vehicle is not added.",,Not Run,,,,
+TC-WIZ-009,8. Filing Wizard - Step 3,VIN Validation (/file/new?step=3),High,Negative,Reject VIN with invalid ISO 9th check-digit (without pre-1981 override),User is on Wizard Step 3; pre-1981 override unchecked.,"1. Enter a 17-char alphanumeric VIN (no I/O/Q) with an incorrect 9th check digit.
+2. Attempt to add vehicle.",VIN with wrong 9th digit,Validation rejects invalid check digit and reports expected check digit.,,Not Run,,,,
+TC-WIZ-010,8. Filing Wizard - Step 3,VIN Duplicate Check,High,Negative,Prevent adding duplicate VIN within the same return,Vehicle with VIN X is already in the current return table.,"1. Enter the exact same VIN X again.
+2. Click Add Vehicle.",Duplicate VIN X,Warning/error prevents duplicate VIN entry in the same filing.,,Not Run,,,,
+TC-WIZ-011,8. Filing Wizard - Step 3,Suspended Vehicle (Cat W),High,Positive,Add Suspended Vehicle (Category W) with $0.00 tax,User is on Wizard Step 3.,"1. Add vehicle under Category W (<= 5,000 miles, or <= 7,500 miles agricultural).
+2. Inspect fleet table and Total Tax Due.",Category: W | Agricultural: Optional,Vehicle is added to Suspended list with $0.00 tax; Total Tax Due does not increase.,,Not Run,,,,
+TC-WIZ-012,8. Filing Wizard - Step 3,Bulk CSV Upload,High,Positive,Bulk upload fleet vehicles via CSV spreadsheet,User is on Wizard Step 3.,"1. Open Bulk Upload modal/section.
+2. Download CSV template (or prepare CSV with VIN, WeightCategory, Logging).
+3. Upload CSV containing 3 valid vehicles and 1 invalid VIN.
+4. Confirm import.",CSV with 3 valid rows + 1 bad VIN row,Parser previews valid vs. invalid rows; valid vehicles import into the return table with accurate tax totals.,,Not Run,,,,
+TC-WIZ-013,8. Filing Wizard - Step 3,VIN Correction,High,Positive,Add VIN Correction entry (Previous VIN -> Corrected VIN),Return Type is 2290_VIN_CORR.,"1. Enter Previous (incorrect) 17-char VIN.
+2. Enter Corrected 17-char VIN and Weight Category.
+3. Add vehicle.",Old VIN -> New Valid VIN,Line item records both old and new VIN; tax due is $0.00.,,Not Run,,,,
+TC-WIZ-014,8. Filing Wizard - Step 3,Step Navigation Guard,High,Negative,Prevent advancing past Step 3 with zero vehicles,User is on Step 3 with empty vehicle list.,"1. Ensure 0 vehicles are in the table.
+2. Click Next.",0 vehicles,Wizard blocks progression or displays error requiring at least 1 vehicle before proceeding.,,Not Run,,,,
+TC-WIZ-015,8. Filing Wizard - Step 4,IRS Options (/file/new?step=4),High,Positive,Add Prior-Year Credit Claim (Sold/Destroyed/Stolen) reducing Net Tax Due,Return has taxable vehicle with $550 tax due.,"1. On Step 4, add Prior-Year Credit claim for a sold truck (e.g., $200.00 credit).
+2. Observe Net Tax Balance Due.",Gross Tax: $550 | Credit: $200 | Reason: SOLD,Total Credits shows $200.00; Net Tax Due updates to $350.00.,,Not Run,,,,
+TC-WIZ-016,8. Filing Wizard - Step 4,Stream 2: EFW Direct Debit,Critical,Positive,Select IRS Direct Debit (EFW) with valid 9-digit ABA Routing Number,User is on Step 4.,"1. Select EFW (Electronic Funds Withdrawal).
+2. Enter valid 9-digit ABA routing number (e.g., 021000021), Account Number, Checking/Savings, and Debit Date.
+3. Click Next.",Routing: 021000021 | Account: 123456789 | Type: CHECKING,ABA checksum passes; EFW bank details are saved and wizard advances to Step 5.,,Not Run,,,,
+TC-WIZ-017,8. Filing Wizard - Step 4,Stream 2: EFW Validation,High,Negative,Reject invalid 9-digit ABA Routing Number checksum for EFW,User selected EFW on Step 4.,"1. Enter invalid routing number (e.g., 123456789 or 12345).
+2. Attempt to proceed.",Routing: 123456789,"Validation fails with ""Invalid ABA routing number checksum"" or ""must be exactly 9 digits"".",,Not Run,,,,
+TC-WIZ-018,8. Filing Wizard - Step 4,Stream 2: EFTPS & Check,High,Positive,Select EFTPS or Check/Money Order (Form 2290-V) payment method,User is on Step 4.,"1. Select ""Check or Money Order"" (or EFTPS).
+2. Click Next.",Payment Method: CHECK_2290V or EFTPS,No bank routing fields required; selection saves cleanly and advances to Step 5.,,Not Run,,,,
+TC-WIZ-019,8. Filing Wizard - Step 5,Pricing Summary (/file/new?step=5),High,Positive,Verify single-vehicle vs. Unlimited Annual ($199.99) pricing calculation,User is on Step 5 with 1 vehicle.,"1. Inspect default Single Return fee ($7.99).
+2. Toggle Unlimited Annual Plan ($199.99) and verify quote table updates.",Single: $7.99 | Unlimited: $199.99,Order summary dynamically recalculates base fee and final payable amount.,,Not Run,,,,
+TC-WIZ-020,8. Filing Wizard - Step 5,Add-Ons & Promo Codes,High,Positive,"Apply Fax ($1.00), SMS ($1.00) add-ons and Promo Codes (TRUCK10, FLEET25, POCFREE)",User is on Step 5.,"1. Check ""Schedule 1 copy through fax : $1.00"" and enter Fax Number.
+2. Check ""receive text alert on my return status : $1.00"".
+3. Enter Promo Code ""TRUCK10"" (then test ""POCFREE"").
+4. Inspect Order Total.",Fax: +$1.00 | SMS: +$1.00 | Promo: TRUCK10 / FLEET25 / POCFREE,Add-on line items appear in summary table; promo code applies discount; POCFREE reduces total to $0.00.,,Not Run,,,,
+TC-WIZ-021,8. Filing Wizard - Step 5,Free Filing Cases,High,Positive,Verify $0.00 platform fee for VIN Correction or Rejected Return Resubmission,Return is Form 2290_VIN_CORR or status is EDITING_AFTER_REJECT.,"1. Navigate to Step 5.
+2. Inspect Service Fee.",Fee: $0.00,Base service fee displays $0.00.,,Not Run,,,,
+TC-WIZ-022,8. Filing Wizard - Step 6,Stripe Checkout (/file/new?step=6),Critical,Positive,Complete Stream 1 platform fee payment via Stripe Checkout / Test Card,User is on Step 6 with balance > $0.00.,"1. Complete Stripe Checkout (or test card payment form).
+2. Submit payment.",Stripe Test Card: 4242 4242 4242 4242 | Exp: 12/28 | CVC: 424 | ZIP: 75001,"Payment succeeds; filing status updates to PAID (""Paid — Ready to Submit""); user advances to Step 7.",,Not Run,,,,
+TC-WIZ-023,8. Filing Wizard - Step 6,Stripe Checkout (/file/new?step=6),High,Negative,Verify declined Stripe test card shows error and blocks Step 7,User is on Step 6 (with live/sandbox Stripe key configured).,"1. Enter Stripe declined test card (4000 0000 0000 0002) or invalid CVC.
+2. Submit payment.",Card: 4000 0000 0000 0002,Payment is declined; clear error message displays; filing does NOT transition to PAID.,,Not Run,,,,
+TC-WIZ-024,8. Filing Wizard - Step 7,Form Review & Submit (/file/new?step=7),Critical,Negative,Verify Jurat perjury checkbox and 5-digit E-File PIN are mandatory,User is on Step 7.,"1. Leave Jurat consent unchecked or enter 4-digit PIN.
+2. Click Submit Return to IRS.",Consent: false | PIN: 1234,Submission is blocked with validation error requesting Jurat consent and valid 5-digit PIN.,,Not Run,,,,
+TC-WIZ-025,8. Filing Wizard - Step 7,Form Review & Submit (/file/new?step=7),Critical,End-to-End,Submit valid return to IRS MeF Gateway (AUTO_ACCEPT mode),Simulator mode is AUTO_ACCEPT; filing is PAID; Jurat checked; 5-digit PIN entered.,"1. Enter 5-digit PIN (e.g., 12345) and check Jurat declaration.
+2. Click Submit Return to IRS.
+3. Wait for response.",PIN: 12345 | Consent: Checked,POST /api/filings/{id}/checkout-submit succeeds; IRS Submission ID is assigned; user redirects to /post-filing?filingId=...,,Not Run,,,,
+TC-PDF-001,9. Post-Filing & PDFs,Post-Filing (/post-filing),Critical,Positive,Verify Post-Filing screen displays IRS Submission ID and ACCEPTED status,Filing submitted in AUTO_ACCEPT mode.,"1. Observe /post-filing?filingId=... after submission.
+2. Check Submission ID, timestamps, and stepper.",Status: ACCEPTED,"Green confirmation banner, 20-digit IRS Submission ID, and completed status stepper are displayed.",,Not Run,,,,
+TC-PDF-002,9. Post-Filing & PDFs,Schedule 1 PDF (/api/filings/[id]/schedule1),Critical,Positive,Download and inspect IRS Watermarked Schedule 1 PDF,Filing status is ACCEPTED.,"1. Click ""Download Watermarked Schedule 1 (PDF)"" on /post-filing or /dashboard.
+2. Open downloaded PDF.",GET /api/filings/{id}/schedule1,"Valid PDF downloads containing Business Name, EIN, Tax Year, reported VINs, IRS e-file watermark, and Received Date.",,Not Run,,,,
+TC-PDF-003,9. Post-Filing & PDFs,Form 2290 PDF (/api/filings/[id]/form2290),High,Positive,Download and inspect completed Form 2290 PDF,Filing exists (Draft or Accepted).,"1. Click ""View Form 2290 PDF"" on /dashboard.
+2. Inspect generated PDF fields.",GET /api/filings/{id}/form2290,"Valid PDF opens with accurate Line 1–6 tax totals, business address, EIN, signing officer, and vehicle counts.",,Not Run,,,,
+TC-PDF-004,9. Post-Filing & PDFs,Payment Voucher (/api/filings/[id]/voucher),High,Positive,Download Form 2290-V Payment Voucher for Check/Money Order filings,Filing used Check/Money Order payment method in Step 4.,"1. Locate filing on /dashboard or /post-filing.
+2. Click Voucher (2290-V) PDF download link.",GET /api/filings/{id}/voucher,"Form 2290-V PDF downloads with correct EIN, Name Control, Net Tax Due amount, and IRS mailing address.",,Not Run,,,,
+TC-REJ-001,10. Rejection & Resubmission,IRS Rejection Flow,Critical,Negative,Simulate IRS Rejection (AUTO_REJECT) and verify Dashboard guidance,"Admin sets Simulator Mode to AUTO_REJECT (e.g., R0000-900-01 Name Control mismatch).","1. Submit a new filing from Wizard Step 7.
+2. Navigate to /dashboard.
+3. Inspect status badge and rejection explanation.",Mode: AUTO_REJECT | Code: R0000-900-01,"Filing status becomes ""Rejected — Fix Free"" (EDITING_AFTER_REJECT). Human-readable fix guide displays on Dashboard.",,Not Run,,,,
+TC-REJ-002,10. Rejection & Resubmission,Free Resubmission,Critical,End-to-End,Fix rejected return and resubmit at $0.00 service fee,Filing is in EDITING_AFTER_REJECT; Admin switches Simulator Mode back to AUTO_ACCEPT.,"1. Fix Business Name Control (or VIN) as instructed.
+2. Click Edit/Resubmit on Dashboard.
+3. Verify Step 5 shows $0.00 fee.
+4. Enter PIN in Step 7 and resubmit.",Resubmission Fee: $0.00,Return resubmits without charging Stripe again; IRS accepts return and issues Watermarked Schedule 1.,,Not Run,,,,
+TC-NOTIF-001,11. Notification Inbox,Sandbox Delivery Inbox (AppShell),Medium,Positive,Verify Sandbox Delivery Inbox logs Email/SMS/Fax notifications and marks read,User submitted a filing (with Email/SMS/Fax options enabled).,"1. Click user dropdown in top-right header.
+2. Check unread badge count next to ""Sandbox Delivery Inbox"".
+3. Click to open inbox modal.
+4. Verify logged Email/SMS/Fax messages and close/mark read.",POST /api/notifications/read,Inbox displays delivery records matching filing events; marking as read clears unread badge count.,,Not Run,,,,
+TC-ADM-001,12. Admin Console,Admin Simulator (/admin),High,Positive,Test MANUAL_REVIEW mode and Admin manual Accept/Reject decision,User navigates to /admin.,"1. Set IRS MeF Gateway Behavior Mode to ""Manual Review"" (MANUAL_REVIEW).
+2. Submit a filing from Wizard Step 7.
+3. Return to /admin and locate the TRANSMITTED_TO_IRS filing.
+4. Click Accept (or Reject).",POST /api/filings/{id}/simulate-decision,"Filing pauses at TRANSMITTED_TO_IRS after submit, then immediately transitions to ACCEPTED (or EDITING_AFTER_REJECT) when Admin decides.",,Not Run,,,,
+TC-ADM-002,12. Admin Console,Admin Simulator (/admin),Medium,Negative,Test GATEWAY_OUTAGE (503) simulator mode queues filings,User is on /admin.,"1. Set Simulator Mode to ""Gateway Outage (503)"" (GATEWAY_OUTAGE).
+2. Submit a filing from Wizard Step 7.
+3. Check status on /dashboard.",Mode: GATEWAY_OUTAGE,"Filing status remains QUEUED instead of failing or accepting. Switching back to AUTO_ACCEPT and clicking ""Sync IRS Status"" completes acceptance.",,Not Run,,,,
+TC-ADM-003,12. Admin Console,Audit Logs (/admin),Medium,Positive,"Verify immutable Audit Logs record login, payment, and IRS transmission events","Perform login, fee payment, and submission actions.","1. Navigate to /admin.
+2. Scroll to Audit Logs section.","Events: USER_LOGIN, SERVICE_FEE_PAID, etc.","Audit log entries display accurate actor name, role, action, entity ID, and timestamp.",,Not Run,,,,

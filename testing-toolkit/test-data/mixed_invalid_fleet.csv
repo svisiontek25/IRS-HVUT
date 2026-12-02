@@ -1,0 +1,5 @@
+VIN,UnitNumber,WeightCategory,IsLogging,IsAgricultural
+1FUJGLD5XNL100001,MIX-01,V,false,false
+1FUJGLD50NL10000,MIX-BAD-LEN,V,false,false
+1FUJGLD5ONL100001,MIX-BAD-O,V,false,false
+1XPJGLD56NL100003,MIX-02,A,false,false
