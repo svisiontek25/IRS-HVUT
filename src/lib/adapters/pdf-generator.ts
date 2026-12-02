@@ -500,7 +500,142 @@ export class MockWatermarkedPdfAdapter implements ISchedule1Generator {
     return outDoc.save();
   }
 
+  async generateForm8849Schedule6Pdf(
+    filing: ReturnFiling,
+    business: BusinessEntity,
+  ): Promise<Uint8Array> {
+    const outDoc = await PDFDocument.create();
+    const page = outDoc.addPage([612, 792]);
+    const fontRegular = await outDoc.embedFont(StandardFonts.Helvetica);
+    const fontBold = await outDoc.embedFont(StandardFonts.HelveticaBold);
+
+    // Header Banner
+    page.drawRectangle({ x: 36, y: 722, width: 540, height: 42, color: rgb(0.06, 0.14, 0.52) });
+    page.drawText("IRS FORM 8849 — SCHEDULE 6 (OTHER CLAIMS)", {
+      x: 48,
+      y: 744,
+      size: 12,
+      font: fontBold,
+      color: rgb(1, 1, 1),
+    });
+    page.drawText("Claim for Refund of Heavy Highway Vehicle Use Tax (HVUT / Form 2290)", {
+      x: 48,
+      y: 730,
+      size: 8.5,
+      font: fontRegular,
+      color: rgb(0.85, 0.9, 1),
+    });
+
+    // Business & Return Info
+    let y = 696;
+    page.drawText(`Taxpayer / Business Name: ${business.legalName.toUpperCase()}`, {
+      x: 36,
+      y,
+      size: 9.5,
+      font: fontBold,
+    });
+    page.drawText(`EIN: ${business.ein}`, { x: 420, y, size: 9.5, font: fontBold });
+    y -= 14;
+    page.drawText(
+      `Address: ${business.addressLine1}, ${business.city}, ${business.state} ${business.zip}`,
+      { x: 36, y, size: 8.5, font: fontRegular },
+    );
+    y -= 14;
+    page.drawText(
+      `Tax Period: ${filing.taxYear}   |   Return ID: ${filing.id}   |   Status: ${filing.status}`,
+      { x: 36, y, size: 8.5, font: fontRegular },
+    );
+    if (filing.irsSubmissionId) {
+      y -= 14;
+      page.drawText(`IRS Submission ID: ${filing.irsSubmissionId}`, {
+        x: 36,
+        y,
+        size: 8.5,
+        font: fontBold,
+        color: NAVY_INK,
+      });
+    }
+
+    // Table Header
+    y -= 26;
+    page.drawRectangle({ x: 36, y: y - 4, width: 540, height: 18, color: rgb(0.92, 0.94, 0.98) });
+    page.drawText("VIN (17-Char)", { x: 42, y, size: 8.5, font: fontBold });
+    page.drawText("Cat", { x: 185, y, size: 8.5, font: fontBold });
+    page.drawText("Reason", { x: 220, y, size: 8.5, font: fontBold });
+    page.drawText("Sale / Disp. Date", { x: 345, y, size: 8.5, font: fontBold });
+    page.drawText("Claimed Credit", { x: 485, y, size: 8.5, font: fontBold });
+
+    y -= 18;
+    const creditLines = filing.lines.filter(
+      (l) =>
+        l.lineType === "CREDIT" ||
+        l.lineType === "CREDIT_LOW_MILEAGE" ||
+        l.lineType === "CREDIT_OVERPAID",
+    );
+    const rows = creditLines.length > 0 ? creditLines : filing.lines;
+
+    for (const line of rows) {
+      if (y < 120) break;
+      page.drawText(line.vin || "—", { x: 42, y, size: 8.5, font: fontRegular });
+      page.drawText(line.weightCategory || "V", { x: 188, y, size: 8.5, font: fontRegular });
+      page.drawText(line.dispositionReason || line.lineType, {
+        x: 220,
+        y,
+        size: 8.5,
+        font: fontRegular,
+      });
+      page.drawText(line.dispositionDate || "—", { x: 345, y, size: 8.5, font: fontRegular });
+      page.drawText(`$${line.computedTax.toFixed(2)}`, {
+        x: 495,
+        y,
+        size: 8.5,
+        font: fontBold,
+      });
+      page.drawLine({
+        start: { x: 36, y: y - 5 },
+        end: { x: 576, y: y - 5 },
+        thickness: 0.5,
+        color: rgb(0.85, 0.85, 0.85),
+      });
+      y -= 18;
+    }
+
+    // Total Refund Claimed
+    y -= 12;
+    page.drawRectangle({ x: 330, y: y - 8, width: 246, height: 24, color: rgb(0.95, 0.97, 1) });
+    page.drawText("Total Refund Claimed (Schedule 6):", {
+      x: 340,
+      y,
+      size: 9,
+      font: fontBold,
+    });
+    page.drawText(`$${filing.totalCredits.toFixed(2)}`, {
+      x: 505,
+      y,
+      size: 10,
+      font: fontBold,
+      color: NAVY_INK,
+    });
+
+    // Signing Declaration
+    y -= 42;
+    page.drawText(
+      `Signing Authority: ${business.signingAuthorityName} (${business.signingAuthorityTitle})   |   Phone: ${business.phone}`,
+      { x: 36, y, size: 8.5, font: fontRegular },
+    );
+    y -= 14;
+    page.drawText(
+      `PIN Signature: ${filing.pinSignature || "12345"}   |   Date: ${formatDateMmDdYyyy(filing.submittedAt || filing.createdAt)}`,
+      { x: 36, y, size: 8.5, font: fontRegular },
+    );
+
+    return outDoc.save();
+  }
+
   async generateForm2290Pdf(filing: ReturnFiling, business: BusinessEntity): Promise<Uint8Array> {
+    if (filing.formType === "8849_SCH6") {
+      return this.generateForm8849Schedule6Pdf(filing, business);
+    }
     const templateDoc = await loadTemplateDoc();
     const outDoc = await PDFDocument.create();
     const fontRegular = await outDoc.embedFont(StandardFonts.Helvetica);

@@ -405,6 +405,32 @@ test("PDF Generation & Reconciliation: Form 2290, Watermarked Schedule 1, and 22
   assert.ok(formDoc.getPageCount() >= 2);
   assert.ok(sch1Doc.getPageCount() >= 1);
   assert.ok(voucherDoc.getPageCount() >= 1);
+
+  // Form 8849 Schedule 6 Claim PDF
+  const claimFiling = makeTestFiling("FIL-8849-1", vin1, {
+    formType: "8849_SCH6",
+    totalTaxDue: 0,
+    totalCredits: 320.83,
+    netTaxDue: 0,
+    lines: [
+      {
+        id: "c1",
+        filingId: "FIL-8849-1",
+        vin: vin1,
+        weightCategory: "V",
+        isLogging: false,
+        isAgricultural: false,
+        lineType: "CREDIT",
+        dispositionReason: "SOLD",
+        dispositionDate: "2026-11-15",
+        computedTax: 320.83,
+      },
+    ],
+  });
+  const claimPdfBytes = await pdfGenerator.generateForm2290Pdf(claimFiling, biz);
+  const claimDoc = await PDFDocument.load(claimPdfBytes);
+  assert.ok(claimPdfBytes.length > 1000);
+  assert.equal(claimDoc.getPageCount(), 1);
 });
 
 test("GideonTaxAdapter maps Return2290Input payload and environment URLs accurately", () => {

@@ -565,7 +565,7 @@ export default function PostFilingPage() {
             {resultFiling.irsSubmissionId})
           </div>
           <div className="flex flex-wrap gap-3">
-            {resultFiling.status === "ACCEPTED" && (
+            {resultFiling.status === "ACCEPTED" && resultFiling.formType !== "8849_SCH6" && (
               <a
                 href={buildPdfHref("schedule1", resultFiling, activeBiz)}
                 target="_blank"
@@ -573,6 +573,16 @@ export default function PostFilingPage() {
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-700 text-white text-xs font-semibold"
               >
                 <Download className="w-3.5 h-3.5" /> Download Watermarked Schedule 1 PDF
+              </a>
+            )}
+            {resultFiling.formType === "8849_SCH6" && (
+              <a
+                href={buildPdfHref("form2290", resultFiling, activeBiz)}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-700 text-white text-xs font-semibold"
+              >
+                <Download className="w-3.5 h-3.5" /> Download Form 8849 Claim PDF
               </a>
             )}
             <Link

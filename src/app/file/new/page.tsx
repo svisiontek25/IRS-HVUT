@@ -2527,7 +2527,7 @@ function FileNewWizardInner() {
               )}
 
               <div className="flex flex-wrap justify-center gap-2.5 pt-2">
-                {savedFiling.status === "ACCEPTED" && (
+                {savedFiling.status === "ACCEPTED" && savedFiling.formType !== "8849_SCH6" && (
                   <a
                     href={buildPdfHref("schedule1", savedFiling, activeBusiness)}
                     target="_blank"
@@ -2543,7 +2543,8 @@ function FileNewWizardInner() {
                   rel="noreferrer"
                   className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[2px] bg-[#d93025] text-white text-xs font-bold"
                 >
-                  <FileText className="w-4 h-4" /> Form 2290 PDF
+                  <FileText className="w-4 h-4" />{" "}
+                  {savedFiling.formType === "8849_SCH6" ? "Form 8849 Claim PDF" : "Form 2290 PDF"}
                 </a>
                 {taxMethod === "CHECK" && (
                   <a

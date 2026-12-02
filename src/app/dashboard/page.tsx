@@ -302,13 +302,12 @@ export default function DashboardPage() {
                       </td>
                       <td className="px-3.5 py-2.5 border-r border-[#e5e5e5]">
                         <span
-                          className={`font-semibold ${
-                            f.status === "ACCEPTED"
+                          className={`font-semibold ${f.status === "ACCEPTED"
                               ? "text-[#1e40af]"
                               : f.status === "EDITING_AFTER_REJECT"
                                 ? "text-rose-700"
                                 : "text-[#333]"
-                          }`}
+                            }`}
                         >
                           {formatStatusLabel(f.status)}
                         </span>
@@ -353,14 +352,18 @@ export default function DashboardPage() {
                           href={buildPdfHref("form2290", f, activeBiz)}
                           target="_blank"
                           rel="noreferrer"
-                          title="View Form 2290 PDF"
+                          title={f.formType === "8849_SCH6" ? "View Form 8849 Claim PDF" : "View Form 2290 PDF"}
                           className="inline-flex items-center justify-center text-rose-600 hover:text-rose-800"
                         >
                           <FileText className="w-4 h-4" />
                         </a>
                       </td>
                       <td className="px-3.5 py-2.5 border-r border-[#e5e5e5] text-center">
-                        {f.status === "ACCEPTED" ? (
+                        {f.formType === "8849_SCH6" ? (
+                          <span className="text-[#999] text-[11px]" title="Schedule 1 is not issued for Form 8849 claims">
+                            N/A (8849)
+                          </span>
+                        ) : f.status === "ACCEPTED" ? (
                           <a
                             href={buildPdfHref("schedule1", f, activeBiz)}
                             target="_blank"
