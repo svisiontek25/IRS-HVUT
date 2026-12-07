@@ -141,44 +141,46 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#f1f5f9] text-slate-900">
-      {/* Top Federal Slate-Indigo Banner */}
-      <div className="bg-[#0f172a] border-b border-slate-800 text-slate-200 text-[12px]">
-        <div className="max-w-7xl mx-auto px-4 flex flex-wrap items-center justify-between min-h-[36px] py-1 gap-2">
+    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+      {/* Compact Federal Compliance Bar */}
+      <div className="bg-[#0b1f3a] border-b border-slate-800/80 text-slate-200 text-[11px]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between min-h-[34px] py-1 gap-2">
           <div className="inline-flex items-center gap-2 font-medium">
-            <ShieldCheck className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
             <span>
-              IRS-HVUT Portal <span className="text-slate-400">·</span>{" "}
-              <span className="text-sky-300 font-semibold">2290 tax filings</span>
+              <strong className="text-white font-semibold">IRS-HVUT</strong>{" "}
+              <span className="text-slate-400">|</span> Modernized e-File Form 2290 Workspace
             </span>
           </div>
 
-          <div className="inline-flex items-center gap-2 text-[11px] font-medium text-slate-300">
-            <span className="px-2 py-0.5 rounded bg-indigo-500/20 border border-indigo-400/30 text-indigo-200">
-              IRS MeF Rev. July 2026
+          <div className="inline-flex items-center gap-2 font-medium text-slate-300">
+            <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 font-semibold">
+              Tax Year 2026–2027
             </span>
-            <span className="hidden sm:inline text-slate-400">Electronic Schedule 1 Gateway</span>
+            <span className="hidden sm:inline text-slate-400">
+              DEMO MODE – SIMULATED IRS PROCESSING
+            </span>
           </div>
         </div>
       </div>
 
-      {/* Main IRS-HVUT Header */}
-      <header className="bg-white border-b-2 border-[#1e40af] sticky top-0 z-30 shadow-xs">
+      {/* Translucent Sticky Header */}
+      <header className="bg-white/95 backdrop-blur border-b border-slate-200 sticky top-0 z-30">
         {isAuthScreen ? (
-          <div className="max-w-7xl mx-auto px-4 h-[74px] flex items-center justify-between gap-4">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
             <Link href="/" className="shrink-0">
-              <IrsHvutLogo />
+              <IrsHvutLogo compact />
             </Link>
             <div className="flex items-center gap-2 text-xs font-semibold">
               <Link
                 href="/"
-                className="px-3 py-1.5 rounded-md text-slate-600 hover:text-[#1e40af] hover:bg-slate-100 transition hidden sm:inline-flex"
+                className="px-3 py-1.5 rounded-xl text-slate-600 hover:text-[#0b1f3a] hover:bg-slate-100 transition hidden sm:inline-flex"
               >
                 Home
               </Link>
               <Link
                 href="/tax-calculator"
-                className="px-3 py-1.5 rounded-md text-slate-600 hover:text-[#1e40af] hover:bg-slate-100 transition hidden sm:inline-flex"
+                className="px-3 py-1.5 rounded-xl text-slate-600 hover:text-[#0b1f3a] hover:bg-slate-100 transition hidden sm:inline-flex"
               >
                 Tax Calculator
               </Link>
@@ -186,33 +188,29 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 href="/login"
                 className={
                   pathname === "/login"
-                    ? "px-3.5 py-1.5 rounded-md bg-indigo-50 text-[#1e40af] border border-indigo-200 font-bold"
-                    : "px-3.5 py-1.5 rounded-md border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition"
+                    ? "px-3.5 py-1.5 rounded-xl bg-slate-100 text-[#0b1f3a] border border-slate-300 font-bold"
+                    : "px-3.5 py-1.5 rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition"
                 }
               >
                 Sign In
               </Link>
               <Link
                 href="/register"
-                className={
-                  pathname === "/register"
-                    ? "px-3.5 py-1.5 rounded-md bg-[#1e40af] text-white font-bold shadow-xs"
-                    : "px-3.5 py-1.5 rounded-md bg-[#1e40af] hover:bg-[#1e3a8a] text-white font-semibold shadow-xs transition"
-                }
+                className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shadow-xs transition"
               >
                 Register Free
               </Link>
             </div>
           </div>
         ) : (
-          <div className="max-w-7xl mx-auto px-4 h-[74px] flex items-center justify-between gap-4">
-            {/* Left Logo */}
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+            {/* Left Compact Logo */}
             <Link href={isAuthenticated ? "/dashboard" : "/"} className="shrink-0">
-              <IrsHvutLogo />
+              <IrsHvutLogo compact />
             </Link>
 
-            {/* Center Icon-Above-Text Navigation */}
-            <nav className="hidden md:flex items-center gap-1.5">
+            {/* Horizontal Segmented Pill Navigation */}
+            <nav className="hidden md:flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200/80">
               {navItems.map((item) => {
                 const Icon = item.icon;
                 const active =
@@ -222,13 +220,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <Link
                     key={item.href}
                     href={item.href}
-                    className={`flex flex-col items-center justify-center px-4 py-1.5 rounded-md transition ${active
-                        ? "bg-indigo-50 text-[#1e40af] font-bold"
-                        : "text-slate-600 hover:text-[#1e40af] hover:bg-slate-50"
-                      }`}
+                    className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition ${
+                      active
+                        ? "bg-white text-[#0b1f3a] shadow-xs"
+                        : "text-slate-600 hover:text-[#0b1f3a]"
+                    }`}
                   >
-                    <Icon className="w-5 h-5 mb-0.5" />
-                    <span className="text-[12px] whitespace-nowrap">{item.label}</span>
+                    <Icon className={`w-4 h-4 ${active ? "text-emerald-600" : "text-slate-500"}`} />
+                    <span className="whitespace-nowrap">{item.label}</span>
                   </Link>
                 );
               })}
@@ -240,13 +239,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <div className="flex items-center gap-2">
                   <Link
                     href="/login"
-                    className="px-3.5 py-1.5 rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition"
+                    className="px-3.5 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition"
                   >
                     Sign In
                   </Link>
                   <Link
                     href="/register"
-                    className="px-3.5 py-1.5 rounded-md bg-[#1e40af] hover:bg-[#1e3a8a] text-xs font-semibold text-white shadow-xs transition"
+                    className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-xs font-semibold text-white shadow-xs transition"
                   >
                     Register Free
                   </Link>
@@ -255,9 +254,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <button
                   type="button"
                   onClick={() => setMenuOpen((o) => !o)}
-                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md bg-white border border-slate-300 hover:border-indigo-400 text-xs font-semibold text-slate-800 shadow-2xs cursor-pointer transition"
+                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-slate-300 hover:border-slate-400 text-xs font-semibold text-slate-800 shadow-2xs cursor-pointer transition"
                 >
-                  <span className="w-6 h-6 rounded-full bg-[#1e40af] text-white flex items-center justify-center">
+                  <span className="w-6 h-6 rounded-full bg-[#0b1f3a] text-white flex items-center justify-center">
                     <UserCheck className="w-3.5 h-3.5" />
                   </span>
                   <span className="max-w-28 truncate">{profileBadgeName}</span>
@@ -321,7 +320,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         {/* Mobile Nav */}
         {!isAuthScreen && (
-          <div className="md:hidden border-t border-slate-200 px-3 py-1.5 flex gap-1 overflow-x-auto bg-white">
+          <div className="md:hidden border-t border-slate-200 px-3 py-2 flex gap-1.5 overflow-x-auto bg-slate-50">
             {navItems.map((item) => {
               const Icon = item.icon;
               const active = cleanPath === item.href;
@@ -329,8 +328,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`flex items-center gap-1 px-2.5 py-1 rounded text-xs font-medium whitespace-nowrap ${active ? "bg-[#1e40af] text-white" : "text-slate-700 bg-slate-100"
-                    }`}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap ${
+                    active ? "bg-[#0b1f3a] text-white shadow-xs" : "text-slate-700 bg-white border border-slate-200"
+                  }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
                   {item.label}
@@ -380,12 +380,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-slate-800 bg-[#0f172a] text-[12px] text-slate-300 py-4 mt-10">
-        <div className="max-w-7xl mx-auto px-4 flex flex-wrap items-center justify-between gap-3">
-          <span className="font-medium tracking-wide">IRS HVUT FORM 2290 E FILE SIMULATOR</span>
+      <footer className="border-t border-slate-800 bg-[#0b1f3a] text-[12px] text-slate-300 py-4 mt-10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-semibold tracking-wide text-white">IRS-HVUT FORM 2290 WORKSPACE</span>
+            <span className="text-slate-500">·</span>
+            <span className="text-[11px] text-amber-300 font-medium">
+              DEMO MODE – SIMULATED IRS PROCESSING – NOT AN ACTUAL IRS SUBMISSION
+            </span>
+          </div>
           <div className="flex items-center gap-4">
             {isAuthenticated && (
-              <Link href="/tax-calculator" className="hover:underline text-sky-300 font-medium">
+              <Link href="/tax-calculator" className="hover:underline text-emerald-300 font-medium">
                 Tax Calculator
               </Link>
             )}
@@ -442,9 +448,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                         href={n.attachmentUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1e40af] hover:underline pt-1"
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0b1f3a] hover:underline pt-1"
                       >
-                        Download Watermarked Schedule 1 PDF -&gt;
+                        Download Watermarked Schedule 1 PDF (SAMPLE / DEMO) -&gt;
                       </a>
                     )}
                   </div>

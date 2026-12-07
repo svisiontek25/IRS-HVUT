@@ -74,6 +74,57 @@ const CREDIT_TYPES = new Set<VehicleLineType>([
   "CREDIT_OVERPAID",
 ]);
 
+type IllustrationKind =
+  | "2290_ORIG"
+  | "2290_AMEND"
+  | "2290_VIN_CORR"
+  | "8849_SCH6"
+  | "TAXABLE"
+  | "SUSPENDED"
+  | "CREDIT_SOLD"
+  | "CREDIT_LOW"
+  | "PRIOR_SUSP"
+  | "WEIGHT_INCREASE"
+  | "MILEAGE_EXCEEDED";
+
+function CardIllustration({ kind }: { kind: IllustrationKind }) {
+  const palette: Record<IllustrationKind, { bg: string; stroke: string; badge: string }> = {
+    "2290_ORIG": { bg: "from-blue-50 to-indigo-100", stroke: "#1e3a8a", badge: "2290" },
+    "2290_AMEND": { bg: "from-sky-50 to-blue-100", stroke: "#0369a1", badge: "AMD" },
+    "2290_VIN_CORR": { bg: "from-rose-50 to-pink-100", stroke: "#be123c", badge: "VIN" },
+    "8849_SCH6": { bg: "from-amber-50 to-orange-100", stroke: "#b45309", badge: "8849" },
+    TAXABLE: { bg: "from-emerald-50 to-teal-100", stroke: "#047857", badge: "TAX" },
+    SUSPENDED: { bg: "from-slate-100 to-slate-200", stroke: "#334155", badge: "CAT W" },
+    CREDIT_SOLD: { bg: "from-indigo-50 to-blue-100", stroke: "#1e40af", badge: "CR" },
+    CREDIT_LOW: { bg: "from-amber-50 to-yellow-100", stroke: "#b45309", badge: "5K" },
+    PRIOR_SUSP: { bg: "from-rose-50 to-orange-100", stroke: "#b91c1c", badge: "PY" },
+    WEIGHT_INCREASE: { bg: "from-blue-50 to-indigo-100", stroke: "#1e3a8a", badge: "+WT" },
+    MILEAGE_EXCEEDED: { bg: "from-rose-50 to-red-100", stroke: "#be123c", badge: ">5K" },
+  };
+  const cfg = palette[kind];
+  return (
+    <div
+      className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${cfg.bg} border border-white shadow-xs flex items-center justify-center shrink-0 mx-auto`}
+    >
+      <svg viewBox="0 0 40 40" className="w-9 h-9" aria-hidden="true">
+        <rect x="6" y="7" width="28" height="26" rx="5" fill="#ffffff" stroke={cfg.stroke} strokeWidth="2" />
+        <line x1="11" y1="14" x2="29" y2="14" stroke={cfg.stroke} strokeWidth="2" strokeLinecap="round" opacity="0.35" />
+        <text
+          x="20"
+          y="26"
+          textAnchor="middle"
+          fontSize="8.5"
+          fontWeight="bold"
+          fill={cfg.stroke}
+          fontFamily="sans-serif"
+        >
+          {cfg.badge}
+        </text>
+      </svg>
+    </div>
+  );
+}
+
 function makeDefaultLine(
   filingId: string,
   lineType: VehicleLineType = "TAXABLE",
@@ -108,8 +159,8 @@ function makeDefaultLine(
 
 function TruckBadgeCircle({ badgeColor, symbol }: { badgeColor: string; symbol: string }) {
   return (
-    <div className="relative w-24 h-24 rounded-full border border-[#cccccc] bg-white shadow-2xs mx-auto flex items-center justify-center">
-      <div className="w-20 h-20 rounded-full border border-[#e5e5e5] bg-[#f8f9fa] flex items-center justify-center">
+    <div className="relative w-24 h-24 rounded-full border border-slate-300 bg-white shadow-2xs mx-auto flex items-center justify-center">
+      <div className="w-20 h-20 rounded-full border border-slate-200 bg-[#f8f9fa] flex items-center justify-center">
         <Truck className="w-10 h-10 text-[#1d2d44]" />
       </div>
       <span
@@ -1109,99 +1160,117 @@ function FileNewWizardInner() {
       ];
 
   return (
-    <div className="space-y-4">
-      {/* IRS-HVUT Breadcrumb Bar */}
-      <div className="bg-[#eeeeee] border border-[#dcdcdc] rounded-[2px] px-4 py-2 text-xs text-[#555] flex items-center justify-between">
-        <div className="flex items-center gap-1.5">
-          <Link href="/dashboard" className="text-[#0073b7] hover:underline inline-flex items-center gap-1 font-medium">
-            <Home className="w-3.5 h-3.5" /> My Home
+    <div className="space-y-5">
+      {/* Breadcrumb Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+        <div className="flex items-center gap-2">
+          <Link href="/dashboard" className="text-[#0b1f3a] font-semibold hover:underline inline-flex items-center gap-1">
+            <Home className="w-3.5 h-3.5" /> Dashboard
           </Link>
           <span>/</span>
-          <span>{WIZARD_STEPS[step - 1]?.label}</span>
+          <span className="text-slate-700 font-medium">{WIZARD_STEPS[step - 1]?.label}</span>
         </div>
         {displayReturnId && (
-          <span className="font-mono font-bold text-[#1e40af]">Return ID: {displayReturnId}</span>
+          <span className="px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 font-mono font-bold text-[#0b1f3a] text-[11px]">
+            Return ID: {displayReturnId}
+          </span>
         )}
       </div>
 
-      {/* Step Title & Right Blue Business + EIN Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2 text-[#1e40af]">
-          {renderStepTitleIcon()}
-          <h1 className="text-[24px] font-normal">{getStepTitleText()}</h1>
+      {/* Navy Gradient Step Banner */}
+      <div className="rounded-2xl bg-gradient-to-br from-[#0b1f3a] via-[#132d52] to-[#1e3a8a] text-white p-5 sm:p-6 shadow-md flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <div className="w-11 h-11 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center text-emerald-400">
+            {renderStepTitleIcon()}
+          </div>
+          <div>
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-emerald-300">
+              Step {step} of 8 · {WIZARD_STEPS[step - 1]?.label}
+            </div>
+            <h1 className="text-lg sm:text-xl font-bold tracking-tight text-white">
+              {getStepTitleText()}
+            </h1>
+          </div>
         </div>
         {activeBusiness && (
-          <div className="text-base font-bold text-[#0073b7]">
-            {activeBusiness.legalName.toUpperCase()} ({activeBusiness.ein})
+          <div className="px-3.5 py-2 rounded-xl bg-white/10 border border-white/15 text-xs font-semibold text-slate-100">
+            {activeBusiness.legalName.toUpperCase()} <span className="font-mono text-emerald-300">({activeBusiness.ein})</span>
           </div>
         )}
       </div>
 
       {bannerError && (
-        <div className="flex items-start gap-2 bg-rose-50 border border-rose-300 text-rose-800 rounded-[2px] p-3 text-xs font-semibold">
+        <div className="flex items-start gap-2 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl p-3.5 text-xs font-semibold">
           <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600" />
           <span>{bannerError}</span>
         </div>
       )}
 
-      {/* Main White Box Container */}
-      <div className="bg-white border border-[#cccccc] rounded-[2px] p-5 shadow-xs space-y-5">
-        {/* Authentic 8-Step Interlocking Chevron Bar */}
+      {/* Main White Container */}
+      <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-6">
+        {/* Numbered Pill Stepper (1-8) */}
         <div className="flex items-center overflow-x-auto pb-1">
-          <div className="flex items-center w-full min-w-[760px]">
-            {WIZARD_STEPS.map((st, idx) => {
+          <div className="flex items-center w-full min-w-[760px] gap-1.5">
+            {WIZARD_STEPS.map((st) => {
               const isCurrent = step === st.id;
               const isDone = step > st.id || (st.id === 8 && savedFiling?.status === "ACCEPTED");
               const canClick =
                 st.id <= step ||
                 (savedFiling?.status === "PAID" && st.id <= 7) ||
                 isFinalSubmitted;
-              const clipPath =
-                idx === 0
-                  ? "polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%)"
-                  : "polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%, 14px 50%)";
               return (
                 <button
                   key={st.id}
                   type="button"
                   disabled={!canClick}
                   onClick={() => canClick && setStep(st.id)}
-                  style={{ clipPath }}
-                  className={`flex-1 py-2.5 px-4 text-xs text-center transition -ml-2 first:ml-0 ${isCurrent
-                    ? "bg-[#0073b7] text-white font-bold z-10 cursor-pointer"
-                    : isDone
-                      ? "bg-[#0284c7] text-white font-medium hover:bg-[#0369a1] cursor-pointer"
-                      : "bg-[#e9ecef] text-[#444444] font-normal cursor-not-allowed"
-                    }`}
+                  className={`flex-1 py-2 px-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 transition border ${
+                    isCurrent
+                      ? "bg-[#0b1f3a] border-[#0b1f3a] text-white font-bold shadow-xs cursor-pointer"
+                      : isDone
+                        ? "bg-emerald-50 border-emerald-200 text-emerald-800 font-semibold hover:bg-emerald-100 cursor-pointer"
+                        : "bg-slate-50 border-slate-200 text-slate-400 font-medium cursor-not-allowed"
+                  }`}
                 >
-                  {st.label}
+                  <span
+                    className={`w-5 h-5 rounded-full text-[11px] flex items-center justify-center font-bold shrink-0 ${
+                      isCurrent
+                        ? "bg-emerald-500 text-white"
+                        : isDone
+                          ? "bg-emerald-600 text-white"
+                          : "bg-slate-200 text-slate-500"
+                    }`}
+                  >
+                    {isDone && !isCurrent ? "✓" : st.id}
+                  </span>
+                  <span className="truncate">{st.label}</span>
                 </button>
               );
             })}
           </div>
         </div>
 
-        {/* STEP 1: GET STARTED (td-get-started.png) */}
+        {/* STEP 1: GET STARTED */}
         {step === 1 && (
-          <div className="max-w-4xl mx-auto space-y-4">
-            <div className="text-sm text-[#333] border-b border-[#e5e5e5] pb-2">
+          <div className="max-w-4xl mx-auto space-y-5">
+            <div className="text-sm font-bold text-slate-900 border-b border-slate-200 pb-2.5">
               Business and Tax Information
             </div>
-            <div className="border border-[#dcdcdc] bg-white p-6 space-y-5 text-xs">
+            <div className="border border-slate-200 rounded-2xl bg-slate-50/40 p-6 space-y-5 text-xs">
               <div>
                 <div className="flex items-center justify-between mb-1">
                   <label className="font-bold text-[#222] inline-flex items-center gap-1">
                     Select Business<span className="text-red-600">*</span>
                     <HelpCircle className="w-3.5 h-3.5 text-[#1e40af]" />
                   </label>
-                  <Link href="/businesses/new" className="text-[#0073b7] hover:underline font-semibold">
+                  <Link href="/businesses/new" className="text-[#1e3a8a] hover:underline font-semibold">
                     + Add New Business
                   </Link>
                 </div>
                 <select
                   value={activeBusiness?.id || ""}
                   onChange={(e) => setActiveBusinessId(e.target.value)}
-                  className="w-full max-w-md border border-[#cccccc] rounded-[2px] px-3 py-2 text-sm bg-white"
+                  className="w-full max-w-md border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white"
                 >
                   {visibleBusinesses.length === 0 && <option value="">Select Business</option>}
                   {visibleBusinesses.map((b) => (
@@ -1239,9 +1308,9 @@ function FileNewWizardInner() {
                     },
                     {
                       value: "8849_SCH6" as FormType,
-                      title: "2290 Claim",
-                      desc: "Prepare refund claim on a credit vehicles here",
-                      color: "#d97706",
+                      title: "2290 Claim / 8849",
+                      desc: "Prepare refund claim on credit vehicles here",
+                      badge: "Refund Claim",
                     },
                   ].map((opt) => {
                     const selected = formType === opt.value;
@@ -1255,19 +1324,20 @@ function FileNewWizardInner() {
                           else if (opt.value === "8849_SCH6") setActiveVehicleTab("CREDIT");
                           else setActiveVehicleTab("TAXABLE");
                         }}
-                        className={`p-4 border text-center rounded-[2px] transition cursor-pointer flex flex-col items-center justify-between space-y-2 ${selected
-                          ? "bg-[#dbeafe] border-[#1e40af] ring-1 ring-[#1e40af]"
-                          : "bg-white border-[#cccccc] hover:bg-slate-50"
-                          }`}
+                        className={`relative p-4 border text-center rounded-2xl transition cursor-pointer flex flex-col items-center justify-between space-y-2.5 ${
+                          selected
+                            ? "bg-emerald-50/60 border-emerald-500 ring-2 ring-emerald-500/20 shadow-xs"
+                            : "bg-white border-slate-200 hover:border-slate-300 hover:shadow-xs"
+                        }`}
                       >
-                        <div className="font-semibold text-sm text-[#222]">{opt.title}</div>
-                        <div
-                          className="w-11 h-11 rounded border-2 flex items-center justify-center font-bold text-xs bg-white"
-                          style={{ borderColor: opt.color, color: opt.color }}
-                        >
-                          {opt.value === "8849_SCH6" ? "8849" : "2290"}
-                        </div>
-                        <div className="text-[11px] text-[#444] leading-snug">{opt.desc}</div>
+                        {selected && (
+                          <span className="absolute top-2.5 right-2.5 w-5 h-5 rounded-full bg-emerald-600 text-white text-[10px] font-bold flex items-center justify-center">
+                            ✓
+                          </span>
+                        )}
+                        <CardIllustration kind={opt.value} />
+                        <div className="font-bold text-sm text-slate-900">{opt.title}</div>
+                        <div className="text-[11px] text-slate-600 leading-snug">{opt.desc}</div>
                       </button>
                     );
                   })}
@@ -1282,7 +1352,7 @@ function FileNewWizardInner() {
                   <select
                     value={taxYear}
                     onChange={(e) => setTaxYear(e.target.value)}
-                    className="w-full border border-[#cccccc] rounded-[2px] px-3 py-2 text-sm bg-white"
+                    className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white"
                   >
                     <option value="2026-2027">2026-2027 (Jul 2026 - Jun 2027)</option>
                     <option value="2025-2026">2025-2026 (Jul 2025 - Jun 2026)</option>
@@ -1297,7 +1367,7 @@ function FileNewWizardInner() {
                   <select
                     value={firstUsedMonth}
                     onChange={(e) => setFirstUsedMonth(Number(e.target.value))}
-                    className="w-full border border-[#cccccc] rounded-[2px] px-3 py-2 text-sm bg-white"
+                    className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white"
                   >
                     {TAX_PERIOD_MONTHS.map((m) => (
                       <option key={m.month} value={m.month}>
@@ -1363,47 +1433,59 @@ function FileNewWizardInner() {
           </div>
         )}
 
-        {/* STEP 2: TAX OPTIONS (td-reporting-vehicles.png & exceed-amendment.png) */}
+        {/* STEP 2: TAX OPTIONS */}
         {step === 2 && (
           <div className="space-y-4">
             {formType === "2290_AMEND" ? (
               <div className="space-y-3">
-                <div className="text-sm text-[#333] inline-flex items-center gap-1">
-                  Select Amendment <HelpCircle className="w-3.5 h-3.5 text-[#1e40af]" />
+                <div className="text-sm font-bold text-slate-900 inline-flex items-center gap-1.5">
+                  Select Amendment <HelpCircle className="w-4 h-4 text-[#1e3a8a]" />
                 </div>
-                <div className="border border-[#dcdcdc] p-8 grid sm:grid-cols-2 gap-8 text-center">
-                  <label className="cursor-pointer space-y-3">
-                    <TruckBadgeCircle badgeColor="#1e40af" symbol="⚖" />
+                <div className="grid sm:grid-cols-2 gap-5">
+                  <label
+                    className={`cursor-pointer rounded-2xl border p-6 text-center space-y-3 transition ${
+                      amendedReason === "WEIGHT_INCREASE"
+                        ? "bg-emerald-50/60 border-emerald-500 ring-2 ring-emerald-500/20"
+                        : "bg-white border-slate-200 hover:border-slate-300"
+                    }`}
+                  >
+                    <CardIllustration kind="WEIGHT_INCREASE" />
                     <div>
                       <input
                         type="radio"
                         checked={amendedReason === "WEIGHT_INCREASE"}
                         onChange={() => setAmendedReason("WEIGHT_INCREASE")}
-                        className="accent-[#0073b7]"
+                        className="accent-emerald-600"
                       />
                     </div>
-                    <div className="text-xs font-semibold text-[#222]">
+                    <div className="text-sm font-bold text-slate-900">
                       Increase in Taxable Gross Vehicle Weight
                     </div>
-                    <div className="text-[11px] text-[#555]">
+                    <div className="text-xs text-slate-500">
                       Month Changed: <strong>{getMonthName(firstUsedMonth)}</strong>
                     </div>
                   </label>
 
-                  <label className="cursor-pointer space-y-3">
-                    <TruckBadgeCircle badgeColor="#dc2626" symbol="!" />
+                  <label
+                    className={`cursor-pointer rounded-2xl border p-6 text-center space-y-3 transition ${
+                      amendedReason === "MILEAGE_EXCEEDED"
+                        ? "bg-emerald-50/60 border-emerald-500 ring-2 ring-emerald-500/20"
+                        : "bg-white border-slate-200 hover:border-slate-300"
+                    }`}
+                  >
+                    <CardIllustration kind="MILEAGE_EXCEEDED" />
                     <div>
                       <input
                         type="radio"
                         checked={amendedReason === "MILEAGE_EXCEEDED"}
                         onChange={() => setAmendedReason("MILEAGE_EXCEEDED")}
-                        className="accent-[#0073b7]"
+                        className="accent-emerald-600"
                       />
                     </div>
-                    <div className="text-xs font-semibold text-[#222]">
-                      Suspended Vehicle Exceedes Mileage Use Limit
+                    <div className="text-sm font-bold text-slate-900">
+                      Suspended Vehicle Exceeds Mileage Use Limit
                     </div>
-                    <div className="text-[11px] text-[#555]">
+                    <div className="text-xs text-slate-500">
                       Month Exceeded Limit: <strong>{getMonthName(firstUsedMonth)}</strong>
                     </div>
                   </label>
@@ -1411,89 +1493,120 @@ function FileNewWizardInner() {
               </div>
             ) : (
               <div className="space-y-3">
-                <div className="text-sm text-[#333] inline-flex items-center gap-1">
-                  Select Reporting Vehicles <HelpCircle className="w-3.5 h-3.5 text-[#1e40af]" />
+                <div className="text-sm font-bold text-slate-900 inline-flex items-center gap-1.5">
+                  Select Reporting Vehicles <HelpCircle className="w-4 h-4 text-[#1e3a8a]" />
                 </div>
-                <div className="border border-[#dcdcdc] p-6 grid lg:grid-cols-12 gap-6 text-center text-xs">
-                  {/* Taxable & Suspended */}
-                  <div className="lg:col-span-5 lg:border-r border-[#e5e5e5] pr-4 space-y-4">
-                    <div className="text-sm font-medium text-[#333]">Taxable Vehicle</div>
-                    <div className="grid grid-cols-2 gap-4">
-                      <label className="cursor-pointer space-y-2.5">
-                        <TruckBadgeCircle badgeColor="#1e40af" symbol="$" />
-                        <input
-                          type="checkbox"
-                          checked={enabledSections.TAXABLE}
-                          onChange={(e) =>
-                            setEnabledSections((s) => ({ ...s, TAXABLE: e.target.checked }))
-                          }
-                        />
-                        <div className="text-[#222] font-medium">Taxable Vehicle</div>
-                      </label>
-                      <label className="cursor-pointer space-y-2.5">
-                        <TruckBadgeCircle badgeColor="#dc2626" symbol="⊘" />
-                        <input
-                          type="checkbox"
-                          checked={enabledSections.SUSPENDED}
-                          onChange={(e) =>
-                            setEnabledSections((s) => ({ ...s, SUSPENDED: e.target.checked }))
-                          }
-                        />
-                        <div className="text-[#222] font-medium">
-                          Suspended Vehicle <br />
-                          <strong>(Exempt from Tax)</strong>
-                        </div>
-                      </label>
-                    </div>
-                  </div>
+                <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-4 text-center text-xs">
+                  <label
+                    className={`cursor-pointer rounded-2xl border p-5 space-y-3 transition ${
+                      enabledSections.TAXABLE
+                        ? "bg-emerald-50/60 border-emerald-500 ring-2 ring-emerald-500/20"
+                        : "bg-white border-slate-200 hover:border-slate-300"
+                    }`}
+                  >
+                    <CardIllustration kind="TAXABLE" />
+                    <input
+                      type="checkbox"
+                      checked={enabledSections.TAXABLE}
+                      onChange={(e) =>
+                        setEnabledSections((s) => ({ ...s, TAXABLE: e.target.checked }))
+                      }
+                      className="accent-emerald-600"
+                    />
+                    <div className="text-slate-900 font-bold">Taxable Vehicle</div>
+                    <span className="inline-block px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-semibold">
+                      55,000+ lbs
+                    </span>
+                  </label>
 
-                  {/* Credit Vehicles */}
-                  <div className="lg:col-span-4 lg:border-r border-[#e5e5e5] pr-4 space-y-4">
-                    <div className="text-sm font-medium text-[#333]">Credit Vehicle</div>
-                    <div className="grid grid-cols-2 gap-4">
-                      <label className="cursor-pointer space-y-2.5">
-                        <TruckBadgeCircle badgeColor="#0073b7" symbol="⇄" />
-                        <input
-                          type="checkbox"
-                          checked={enabledSections.CREDIT_SOLD}
-                          onChange={(e) =>
-                            setEnabledSections((s) => ({ ...s, CREDIT_SOLD: e.target.checked }))
-                          }
-                        />
-                        <div className="text-[#222] font-medium">
-                          Sold, Destroyed, and Stolen Vehicle Credits
-                        </div>
-                      </label>
-                      <label className="cursor-pointer space-y-2.5">
-                        <TruckBadgeCircle badgeColor="#eab308" symbol="⏱" />
-                        <input
-                          type="checkbox"
-                          checked={enabledSections.CREDIT_LOW}
-                          onChange={(e) =>
-                            setEnabledSections((s) => ({ ...s, CREDIT_LOW: e.target.checked }))
-                          }
-                        />
-                        <div className="text-[#222] font-medium">Low Mileage Vehicle Credits</div>
-                      </label>
-                    </div>
-                  </div>
+                  <label
+                    className={`cursor-pointer rounded-2xl border p-5 space-y-3 transition ${
+                      enabledSections.SUSPENDED
+                        ? "bg-emerald-50/60 border-emerald-500 ring-2 ring-emerald-500/20"
+                        : "bg-white border-slate-200 hover:border-slate-300"
+                    }`}
+                  >
+                    <CardIllustration kind="SUSPENDED" />
+                    <input
+                      type="checkbox"
+                      checked={enabledSections.SUSPENDED}
+                      onChange={(e) =>
+                        setEnabledSections((s) => ({ ...s, SUSPENDED: e.target.checked }))
+                      }
+                      className="accent-emerald-600"
+                    />
+                    <div className="text-slate-900 font-bold">Suspended Vehicle</div>
+                    <span className="inline-block px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-semibold">
+                      Exempt (&le;5k mi)
+                    </span>
+                  </label>
 
-                  {/* Prior Year */}
-                  <div className="lg:col-span-3 space-y-4">
-                    <div className="text-sm font-medium text-[#333]">Prior Year Vehicle</div>
-                    <label className="block cursor-pointer space-y-2.5">
-                      <TruckBadgeCircle badgeColor="#dc2626" symbol="↺" />
-                      <input
-                        type="checkbox"
-                        checked={enabledSections.PRIOR_SUSP}
-                        onChange={(e) => {
-                          setEnabledSections((s) => ({ ...s, PRIOR_SUSP: e.target.checked }));
-                          setPriorYearSuspendedAllUnderLimit(e.target.checked);
-                        }}
-                      />
-                      <div className="text-[#222] font-medium">Prior Year Suspended Vehicle</div>
-                    </label>
-                  </div>
+                  <label
+                    className={`cursor-pointer rounded-2xl border p-5 space-y-3 transition ${
+                      enabledSections.CREDIT_SOLD
+                        ? "bg-emerald-50/60 border-emerald-500 ring-2 ring-emerald-500/20"
+                        : "bg-white border-slate-200 hover:border-slate-300"
+                    }`}
+                  >
+                    <CardIllustration kind="CREDIT_SOLD" />
+                    <input
+                      type="checkbox"
+                      checked={enabledSections.CREDIT_SOLD}
+                      onChange={(e) =>
+                        setEnabledSections((s) => ({ ...s, CREDIT_SOLD: e.target.checked }))
+                      }
+                      className="accent-emerald-600"
+                    />
+                    <div className="text-slate-900 font-bold">Sold / Destroyed / Stolen</div>
+                    <span className="inline-block px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-[10px] font-semibold">
+                      Line 5 Credit
+                    </span>
+                  </label>
+
+                  <label
+                    className={`cursor-pointer rounded-2xl border p-5 space-y-3 transition ${
+                      enabledSections.CREDIT_LOW
+                        ? "bg-emerald-50/60 border-emerald-500 ring-2 ring-emerald-500/20"
+                        : "bg-white border-slate-200 hover:border-slate-300"
+                    }`}
+                  >
+                    <CardIllustration kind="CREDIT_LOW" />
+                    <input
+                      type="checkbox"
+                      checked={enabledSections.CREDIT_LOW}
+                      onChange={(e) =>
+                        setEnabledSections((s) => ({ ...s, CREDIT_LOW: e.target.checked }))
+                      }
+                      className="accent-emerald-600"
+                    />
+                    <div className="text-slate-900 font-bold">Low Mileage Credits</div>
+                    <span className="inline-block px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-semibold">
+                      &le;5,000 mi
+                    </span>
+                  </label>
+
+                  <label
+                    className={`cursor-pointer rounded-2xl border p-5 space-y-3 transition ${
+                      enabledSections.PRIOR_SUSP
+                        ? "bg-emerald-50/60 border-emerald-500 ring-2 ring-emerald-500/20"
+                        : "bg-white border-slate-200 hover:border-slate-300"
+                    }`}
+                  >
+                    <CardIllustration kind="PRIOR_SUSP" />
+                    <input
+                      type="checkbox"
+                      checked={enabledSections.PRIOR_SUSP}
+                      onChange={(e) => {
+                        setEnabledSections((s) => ({ ...s, PRIOR_SUSP: e.target.checked }));
+                        setPriorYearSuspendedAllUnderLimit(e.target.checked);
+                      }}
+                      className="accent-emerald-600"
+                    />
+                    <div className="text-slate-900 font-bold">Prior Year Suspended</div>
+                    <span className="inline-block px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-semibold">
+                      Part II Line 8
+                    </span>
+                  </label>
                 </div>
               </div>
             )}
@@ -1512,7 +1625,7 @@ function FileNewWizardInner() {
                   key={tb.id}
                   type="button"
                   onClick={() => setActiveVehicleTab(tb.id)}
-                  className={`py-2.5 px-3 text-xs font-semibold rounded-[2px] transition cursor-pointer ${activeVehicleTab === tb.id
+                  className={`py-2.5 px-3 text-xs font-semibold rounded-xl transition cursor-pointer ${activeVehicleTab === tb.id
                     ? "bg-[#1e40af] text-white shadow-xs ring-2 ring-[#0073b7]"
                     : "bg-[#1d4ed8] hover:bg-[#1e40af] text-white opacity-85"
                     }`}
@@ -1523,7 +1636,7 @@ function FileNewWizardInner() {
             </div>
 
             {/* Active Category Section Box */}
-            <div className="border border-[#cccccc] bg-[#fafafa] p-4 rounded-[2px] space-y-3">
+            <div className="border border-slate-300 bg-[#fafafa] p-4 rounded-xl space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <div className="text-sm font-bold text-[#222] inline-flex items-center gap-1">
@@ -1539,7 +1652,7 @@ function FileNewWizardInner() {
                   <button
                     type="button"
                     onClick={() => openAddVehicleModal(activeVehicleTab)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] border border-[#cccccc] bg-white hover:bg-slate-50 text-xs font-semibold text-[#222] cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-[#222] cursor-pointer"
                   >
                     <PlusCircle className="w-4 h-4 text-[#1e40af]" /> Add Vehicles
                   </button>
@@ -1549,7 +1662,7 @@ function FileNewWizardInner() {
                       onClick={() =>
                         setLines((prev) => prev.filter((l) => l.lineType !== activeVehicleTab))
                       }
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-[2px] bg-[#0073b7] hover:bg-[#005f97] text-white text-xs font-semibold cursor-pointer"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#0b1f3a] hover:bg-[#132d52] text-white text-xs font-semibold cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" /> Delete All
                     </button>
@@ -1557,7 +1670,7 @@ function FileNewWizardInner() {
                   <button
                     type="button"
                     onClick={() => setShowImportModal(true)}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-[2px] bg-[#0073b7] hover:bg-[#005f97] text-white text-xs font-semibold cursor-pointer"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#0b1f3a] hover:bg-[#132d52] text-white text-xs font-semibold cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5" /> Import Vehicles ({businessRoster.length})
                   </button>
@@ -1567,7 +1680,7 @@ function FileNewWizardInner() {
                       setBulkDefaultType(activeVehicleTab);
                       setShowBulkModal(true);
                     }}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-[2px] bg-[#0073b7] hover:bg-[#005f97] text-white text-xs font-semibold cursor-pointer"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#0b1f3a] hover:bg-[#132d52] text-white text-xs font-semibold cursor-pointer"
                   >
                     <Upload className="w-3.5 h-3.5" /> Bulk Upload
                   </button>
@@ -1582,15 +1695,15 @@ function FileNewWizardInner() {
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                     placeholder="Search VIN here..."
-                    className="pl-7 pr-3 py-1 border border-[#cccccc] bg-white rounded-[2px] text-xs w-52"
+                    className="pl-7 pr-3 py-1 border border-slate-300 bg-white rounded-xl text-xs w-52"
                   />
                 </div>
               </div>
 
               {/* #34495e Table Header matching td-vehicle-information-3.png */}
-              <div className="overflow-x-auto border border-[#cccccc] bg-white">
+              <div className="overflow-x-auto border border-slate-300 bg-white">
                 <table className="w-full text-xs text-left">
-                  <thead className="bg-[#34495e] text-white font-semibold">
+                  <thead className="bg-[#0b1f3a] text-white font-semibold">
                     <tr>
                       <th className="px-3 py-2.5 border-r border-[#4a627d]">Unit Number</th>
                       <th className="px-3 py-2.5 border-r border-[#4a627d]">VIN</th>
@@ -1601,7 +1714,7 @@ function FileNewWizardInner() {
                       <th className="px-3 py-2.5 text-center">Action</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#e5e5e5]">
+                  <tbody className="divide-y divide-slate-200">
                     {currentTabLines.length === 0 ? (
                       <tr>
                         <td colSpan={7} className="px-4 py-7 text-center text-[#666]">
@@ -1617,8 +1730,8 @@ function FileNewWizardInner() {
                           line.weightCategory;
                         return (
                           <tr key={line.id || idx} className="hover:bg-slate-50">
-                            <td className="px-3 py-2 border-r border-[#e5e5e5]">{line.unitNumber || "—"}</td>
-                            <td className="px-3 py-2 border-r border-[#e5e5e5] font-mono font-bold">
+                            <td className="px-3 py-2 border-r border-slate-200">{line.unitNumber || "—"}</td>
+                            <td className="px-3 py-2 border-r border-slate-200 font-mono font-bold">
                               {line.vin}
                               {line.priorVin && (
                                 <div className="text-[11px] font-normal text-amber-700">
@@ -1626,14 +1739,14 @@ function FileNewWizardInner() {
                                 </div>
                               )}
                             </td>
-                            <td className="px-3 py-2 border-r border-[#e5e5e5]">{weightLabel}</td>
-                            <td className="px-3 py-2 border-r border-[#e5e5e5]">
+                            <td className="px-3 py-2 border-r border-slate-200">{weightLabel}</td>
+                            <td className="px-3 py-2 border-r border-slate-200">
                               {line.isLogging ? "Yes" : "No"}
                             </td>
-                            <td className="px-3 py-2 border-r border-[#e5e5e5]">
+                            <td className="px-3 py-2 border-r border-slate-200">
                               {line.isPrivatelyPurchased ? "Yes" : "No"}
                             </td>
-                            <td className="px-3 py-2 border-r border-[#e5e5e5] font-bold">
+                            <td className="px-3 py-2 border-r border-slate-200 font-bold">
                               ${Number(line.computedTax).toFixed(2)}
                             </td>
                             <td className="px-3 py-2 text-center space-x-2">
@@ -1675,7 +1788,7 @@ function FileNewWizardInner() {
               </div>
 
               {excessCredit > 0 && (
-                <div className="p-3 rounded-[2px] border border-amber-300 bg-amber-50 text-xs text-amber-900 flex items-start gap-2">
+                <div className="p-3 rounded-xl border border-amber-300 bg-amber-50 text-xs text-amber-900 flex items-start gap-2">
                   <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                   <div>
                     <strong>Excess Credit Alert (${excessCredit.toFixed(2)}):</strong> Your credits (
@@ -1696,7 +1809,7 @@ function FileNewWizardInner() {
           <div className="space-y-4">
             <div className="text-sm text-[#333]">IRS Filing and Payment Options</div>
 
-            <div className="border border-[#dcdcdc] p-5 space-y-4 text-xs">
+            <div className="border border-slate-200 p-5 space-y-4 text-xs">
               <div>
                 <h3 className="text-lg font-normal text-[#1e40af] inline-flex items-center gap-1 mb-2">
                   E-filing Method <HelpCircle className="w-3.5 h-3.5 text-[#1e40af]" />
@@ -1708,7 +1821,7 @@ function FileNewWizardInner() {
                       type="radio"
                       checked={eFileMethod}
                       onChange={() => setEFileMethod(true)}
-                      className="accent-[#0073b7]"
+                      className="accent-emerald-600"
                     />
                     <span>Yes</span>
                   </label>
@@ -1717,14 +1830,14 @@ function FileNewWizardInner() {
                       type="radio"
                       checked={!eFileMethod}
                       onChange={() => setEFileMethod(false)}
-                      className="accent-[#0073b7]"
+                      className="accent-emerald-600"
                     />
                     <span>No</span>
                   </label>
                 </div>
               </div>
 
-              <div className="border-t border-[#e5e5e5] pt-4 space-y-2.5">
+              <div className="border-t border-slate-200 pt-4 space-y-2.5">
                 <h3 className="text-lg font-normal text-[#1e40af] inline-flex items-center gap-1">
                   IRS Payment Method <HelpCircle className="w-3.5 h-3.5 text-[#1e40af]" />
                 </h3>
@@ -1752,15 +1865,15 @@ function FileNewWizardInner() {
                       type="radio"
                       checked={taxMethod === opt.id}
                       onChange={() => setTaxMethod(opt.id)}
-                      className="accent-[#0073b7]"
+                      className="accent-emerald-600"
                     />
                     <span>{opt.label}</span>
                   </label>
                 ))}
 
                 {taxMethod === "EFW" && (
-                  <div className="mt-3 p-4 border border-[#0073b7] bg-[#f0f7fc] rounded-lg space-y-4">
-                    <div className="flex items-center gap-2 text-xs font-semibold text-[#0073b7]">
+                  <div className="mt-3 p-4 border border-[#1e3a8a] bg-[#f0f7fc] rounded-lg space-y-4">
+                    <div className="flex items-center gap-2 text-xs font-semibold text-[#1e3a8a]">
                       <ShieldCheck className="w-4 h-4" />
                       <span>Direct Electronic Funds Withdrawal (ACH Direct Debit)</span>
                     </div>
@@ -1779,7 +1892,7 @@ function FileNewWizardInner() {
                             ? validateAbaRouting(routingNumber).valid
                               ? "border-emerald-500 focus:ring-emerald-500"
                               : "border-rose-500 focus:ring-rose-500"
-                            : "border-[#cccccc]"
+                            : "border-slate-300"
                             }`}
                         />
                         {routingNumber.length === 9 && (
@@ -1805,7 +1918,7 @@ function FileNewWizardInner() {
                           placeholder="Bank account number"
                           value={accountNumber}
                           onChange={(e) => setAccountNumber(e.target.value.replace(/\D/g, ""))}
-                          className="w-full border border-[#cccccc] bg-white px-2.5 py-2 font-mono rounded"
+                          className="w-full border border-slate-300 bg-white px-2.5 py-2 font-mono rounded"
                         />
                       </label>
 
@@ -1822,7 +1935,7 @@ function FileNewWizardInner() {
                           }
                           className={`w-full border px-2.5 py-2 font-mono rounded bg-white ${confirmAccountNumber && confirmAccountNumber !== accountNumber
                             ? "border-rose-500"
-                            : "border-[#cccccc]"
+                            : "border-slate-300"
                             }`}
                         />
                         {confirmAccountNumber && confirmAccountNumber !== accountNumber && (
@@ -1840,7 +1953,7 @@ function FileNewWizardInner() {
                             onChange={(e) =>
                               setAccountType(e.target.value as "CHECKING" | "SAVINGS")
                             }
-                            className="w-full border border-[#cccccc] bg-white px-2.5 py-2 rounded text-xs"
+                            className="w-full border border-slate-300 bg-white px-2.5 py-2 rounded text-xs"
                           >
                             <option value="CHECKING">Checking</option>
                             <option value="SAVINGS">Savings</option>
@@ -1853,7 +1966,7 @@ function FileNewWizardInner() {
                             type="date"
                             value={debitDate}
                             onChange={(e) => setDebitDate(e.target.value)}
-                            className="w-full border border-[#cccccc] bg-white px-2 py-2 rounded text-xs"
+                            className="w-full border border-slate-300 bg-white px-2 py-2 rounded text-xs"
                           />
                         </label>
                       </div>
@@ -1864,7 +1977,7 @@ function FileNewWizardInner() {
                         type="checkbox"
                         checked={efwConsent}
                         onChange={(e) => setEfwConsent(e.target.checked)}
-                        className="mt-0.5 accent-[#0073b7]"
+                        className="mt-0.5 accent-emerald-600"
                       />
                       <span className="text-[11px] text-slate-600 leading-relaxed">
                         <strong>IRS EFW Consent:</strong> I authorize the U.S. Treasury and its
@@ -1884,7 +1997,7 @@ function FileNewWizardInner() {
                         href="https://www.eftps.gov"
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0073b7] hover:underline"
+                        className="inline-flex items-center gap-1 text-[11px] font-bold text-[#1e3a8a] hover:underline"
                       >
                         Visit EFTPS.gov <ExternalLink className="w-3 h-3" />
                       </a>
@@ -1948,7 +2061,7 @@ function FileNewWizardInner() {
                 Select Package: <HelpCircle className="w-3.5 h-3.5 text-[#1e40af]" />
               </div>
 
-              <div className="border border-[#cccccc] p-4 space-y-4 text-xs">
+              <div className="border border-slate-300 p-4 space-y-4 text-xs">
                 <p className="text-[#333] font-medium">
                   To complete your tax return preparation and proceed towards e-file pay a nominal service fee
                 </p>
@@ -2003,8 +2116,8 @@ function FileNewWizardInner() {
 
                 {/* 3 #4a607a Subscription Cards */}
                 <div className="space-y-3 pt-1">
-                  <div className="border border-[#cccccc]">
-                    <div className="bg-[#4a607a] text-white px-3 py-2 font-bold text-sm">
+                  <div className="border border-slate-300">
+                    <div className="bg-[#0b1f3a] text-white px-3 py-2 font-bold text-sm">
                       Subscribe for FAX Copies of Sch-1
                     </div>
                     <div className="p-3 bg-white space-y-2">
@@ -2021,14 +2134,14 @@ function FileNewWizardInner() {
                           value={faxNumber}
                           onChange={(e) => setFaxNumber(e.target.value)}
                           placeholder="Fax Number"
-                          className="w-full border border-[#cccccc] px-2.5 py-1.5 text-xs"
+                          className="w-full border border-slate-300 px-2.5 py-1.5 text-xs"
                         />
                       )}
                     </div>
                   </div>
 
-                  <div className="border border-[#cccccc]">
-                    <div className="bg-[#4a607a] text-white px-3 py-2 font-bold text-sm">
+                  <div className="border border-slate-300">
+                    <div className="bg-[#0b1f3a] text-white px-3 py-2 font-bold text-sm">
                       Subscribe for TEXT alert on your tax return status
                     </div>
                     <div className="p-3 bg-white">
@@ -2043,8 +2156,8 @@ function FileNewWizardInner() {
                     </div>
                   </div>
 
-                  <div className="border border-[#cccccc]">
-                    <div className="bg-[#4a607a] text-white px-3 py-2 font-bold text-sm">
+                  <div className="border border-slate-300">
+                    <div className="bg-[#0b1f3a] text-white px-3 py-2 font-bold text-sm">
                       Subscribe for additional EMAIL alert to get a Sch-1 Copy
                     </div>
                     <div className="p-3 bg-white space-y-2">
@@ -2061,7 +2174,7 @@ function FileNewWizardInner() {
                           value={additionalEmails}
                           onChange={(e) => setAdditionalEmails(e.target.value)}
                           placeholder="dispatch@carrier.com, permit@dmv.org"
-                          className="w-full border border-[#cccccc] px-2.5 py-1.5 text-xs"
+                          className="w-full border border-slate-300 px-2.5 py-1.5 text-xs"
                         />
                       )}
                     </div>
@@ -2076,7 +2189,7 @@ function FileNewWizardInner() {
                     value={promoCode}
                     onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
                     placeholder="Optional discount code"
-                    className="w-full max-w-xs border border-[#cccccc] px-2.5 py-1.5 uppercase font-mono"
+                    className="w-full max-w-xs border border-slate-300 px-2.5 py-1.5 uppercase font-mono"
                   />
                 </div>
               </div>
@@ -2088,15 +2201,15 @@ function FileNewWizardInner() {
                 Purchase Summary: <HelpCircle className="w-3.5 h-3.5 text-[#1e40af]" />
               </div>
 
-              <div className="border border-[#cccccc]">
+              <div className="border border-slate-300">
                 <table className="w-full text-xs text-left">
-                  <thead className="bg-[#4a607a] text-white">
+                  <thead className="bg-[#0b1f3a] text-white">
                     <tr>
                       <th className="px-4 py-2.5">Summary</th>
                       <th className="px-4 py-2.5 text-right">Price</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#e5e5e5]">
+                  <tbody className="divide-y divide-slate-200">
                     <tr>
                       <td className="px-4 py-2.5">{quote.pricingTier}</td>
                       <td className="px-4 py-2.5 text-right font-semibold">${quote.baseAmount.toFixed(2)}</td>
@@ -2115,7 +2228,7 @@ function FileNewWizardInner() {
                         -${(quote.discountAmount + quote.previouslyPaidAmount).toFixed(2)}
                       </td>
                     </tr>
-                    <tr className="bg-[#eeeeee] font-bold text-sm">
+                    <tr className="bg-slate-100 font-bold text-sm">
                       <td className="px-4 py-2.5">Total Amount</td>
                       <td className="px-4 py-2.5 text-right">${quote.finalAmount.toFixed(2)}</td>
                     </tr>
@@ -2133,7 +2246,7 @@ function FileNewWizardInner() {
 
             <form
               onSubmit={handleCheckoutPayment}
-              className="border border-[#dcdcdc] p-5 grid lg:grid-cols-12 gap-6 items-start"
+              className="border border-slate-200 p-5 grid lg:grid-cols-12 gap-6 items-start"
             >
               <div className="lg:col-span-6 space-y-4 text-xs">
                 {/* Stripe Hosted Checkout Banner */}
@@ -2170,7 +2283,36 @@ function FileNewWizardInner() {
                   <div className="flex-grow border-t border-slate-200"></div>
                 </div>
 
-                <div className="text-sm font-medium text-[#222]">Enter your card details:</div>
+                <div className="text-sm font-bold text-slate-900">Enter your card details:</div>
+
+                {/* Live Virtual Credit Card Preview */}
+                <div className="rounded-2xl bg-gradient-to-br from-[#0b1f3a] via-[#132d52] to-[#1e3a8a] text-white p-5 shadow-md space-y-4">
+                  <div className="flex items-center justify-between">
+                    {/* 2x2 Gold EMV Chip */}
+                    <div className="w-10 h-7 rounded-md bg-gradient-to-br from-amber-300 to-amber-500 grid grid-cols-2 gap-0.5 p-1">
+                      <div className="border border-amber-700/40 rounded-[1px]" />
+                      <div className="border border-amber-700/40 rounded-[1px]" />
+                      <div className="border border-amber-700/40 rounded-[1px]" />
+                      <div className="border border-amber-700/40 rounded-[1px]" />
+                    </div>
+                    <span className="text-xs font-extrabold uppercase tracking-widest text-emerald-300">
+                      {cardType}
+                    </span>
+                  </div>
+                  <div className="font-mono text-base sm:text-lg tracking-widest text-slate-100">
+                    {(cardNumber.replace(/\D/g, "") || "4242424242424242")
+                      .replace(/(.{4})/g, "$1 ")
+                      .trim()}
+                  </div>
+                  <div className="flex items-center justify-between text-[11px] uppercase tracking-wider text-slate-300">
+                    <span className="truncate max-w-[200px]">
+                      {activeBusiness?.legalName || "TAXPAYER ACCOUNT"}
+                    </span>
+                    <span className="font-mono">
+                      {expMonth}/{expYear.slice(-2)}
+                    </span>
+                  </div>
+                </div>
                 <label className="block space-y-1">
                   <span className="font-bold">
                     Card Type<span className="text-red-600">*</span>
@@ -2178,7 +2320,7 @@ function FileNewWizardInner() {
                   <select
                     value={cardType}
                     onChange={(e) => setCardType(e.target.value)}
-                    className="w-full border border-[#cccccc] bg-white px-3 py-2 text-sm rounded-[2px]"
+                    className="w-full border border-slate-300 bg-white px-3 py-2 text-sm rounded-xl"
                   >
                     <option value="Visa">Visa</option>
                     <option value="MasterCard">MasterCard</option>
@@ -2198,7 +2340,7 @@ function FileNewWizardInner() {
                     required
                     value={cardNumber}
                     onChange={(e) => setCardNumber(e.target.value)}
-                    className="w-full border border-[#cccccc] bg-white px-3 py-2 text-sm font-mono rounded-[2px]"
+                    className="w-full border border-slate-300 bg-white px-3 py-2 text-sm font-mono rounded-xl"
                   />
                 </label>
 
@@ -2210,7 +2352,7 @@ function FileNewWizardInner() {
                     <select
                       value={expMonth}
                       onChange={(e) => setExpMonth(e.target.value)}
-                      className="w-full border border-[#cccccc] bg-white px-2.5 py-2 text-sm rounded-[2px]"
+                      className="w-full border border-slate-300 bg-white px-2.5 py-2 text-sm rounded-xl"
                     >
                       {["01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12"].map(
                         (m) => (
@@ -2226,7 +2368,7 @@ function FileNewWizardInner() {
                     <select
                       value={expYear}
                       onChange={(e) => setExpYear(e.target.value)}
-                      className="w-full border border-[#cccccc] bg-white px-2.5 py-2 text-sm rounded-[2px]"
+                      className="w-full border border-slate-300 bg-white px-2.5 py-2 text-sm rounded-xl"
                     >
                       {["2026", "2027", "2028", "2029", "2030", "2031"].map((y) => (
                         <option key={y} value={y}>
@@ -2244,7 +2386,7 @@ function FileNewWizardInner() {
                       maxLength={4}
                       value={cardCvv}
                       onChange={(e) => setCardCvv(e.target.value)}
-                      className="w-full border border-[#cccccc] bg-white px-2.5 py-2 text-sm font-mono rounded-[2px]"
+                      className="w-full border border-slate-300 bg-white px-2.5 py-2 text-sm font-mono rounded-xl"
                     />
                   </label>
                 </div>
@@ -2262,7 +2404,7 @@ function FileNewWizardInner() {
                   <button
                     type="submit"
                     disabled={busy}
-                    className="inline-flex items-center gap-2 px-5 py-2 rounded-[2px] bg-[#0073b7] hover:bg-[#005f97] text-white font-semibold text-xs cursor-pointer disabled:opacity-50"
+                    className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-[#0b1f3a] hover:bg-[#132d52] text-white font-semibold text-xs cursor-pointer disabled:opacity-50"
                   >
                     <CreditCard className="w-4 h-4" />
                     {busy ? "Processing..." : "Make Payment"}
@@ -2271,15 +2413,15 @@ function FileNewWizardInner() {
               </div>
 
               {/* Right Summary Table */}
-              <div className="lg:col-span-6 border border-[#cccccc]">
+              <div className="lg:col-span-6 border border-slate-300">
                 <table className="w-full text-xs text-left">
-                  <thead className="bg-[#4a607a] text-white">
+                  <thead className="bg-[#0b1f3a] text-white">
                     <tr>
                       <th className="px-4 py-2.5">Purchase Summary</th>
                       <th className="px-4 py-2.5 text-right">Price</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#e5e5e5]">
+                  <tbody className="divide-y divide-slate-200">
                     <tr>
                       <td className="px-4 py-2.5">{quote.pricingTier}</td>
                       <td className="px-4 py-2.5 text-right">${quote.baseAmount.toFixed(2)}</td>
@@ -2298,7 +2440,7 @@ function FileNewWizardInner() {
                         -${quote.discountAmount.toFixed(2)}
                       </td>
                     </tr>
-                    <tr className="bg-[#eeeeee] font-bold">
+                    <tr className="bg-slate-100 font-bold">
                       <td className="px-4 py-2.5">Total Amount</td>
                       <td className="px-4 py-2.5 text-right">${quote.finalAmount.toFixed(2)}</td>
                     </tr>
@@ -2322,24 +2464,24 @@ function FileNewWizardInner() {
               <button
                 type="button"
                 onClick={() => setShowPinModal(true)}
-                className="inline-flex items-center gap-1.5 px-5 py-2 rounded-[2px] bg-[#d93025] hover:bg-[#b52219] text-white text-xs font-bold shadow-xs cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-[#d93025] hover:bg-[#b52219] text-white text-xs font-bold shadow-xs cursor-pointer"
               >
                 <Upload className="w-3.5 h-3.5" /> Submit Return To IRS
               </button>
             </div>
 
-            <div className="border border-[#dcdcdc] p-4 grid lg:grid-cols-12 gap-5">
+            <div className="border border-slate-200 p-4 grid lg:grid-cols-12 gap-5">
               {/* Left 2 Tables */}
               <div className="lg:col-span-6 space-y-4">
-                <div className="border border-[#cccccc]">
-                  <div className="bg-[#4a607a] text-white px-3.5 py-2 text-xs font-bold flex justify-between">
+                <div className="border border-slate-300">
+                  <div className="bg-[#0b1f3a] text-white px-3.5 py-2 text-xs font-bold flex justify-between">
                     <span>Business Information</span>
                     <button type="button" onClick={() => setStep(1)} className="cursor-pointer">
                       <Edit className="w-3.5 h-3.5" />
                     </button>
                   </div>
                   <table className="w-full text-xs">
-                    <tbody className="divide-y divide-[#e5e5e5]">
+                    <tbody className="divide-y divide-slate-200">
                       <tr>
                         <td className="px-3 py-2 text-[#555] w-40">Business Name:</td>
                         <td className="px-3 py-2 font-bold">{activeBusiness?.legalName}</td>
@@ -2371,15 +2513,15 @@ function FileNewWizardInner() {
                   </table>
                 </div>
 
-                <div className="border border-[#cccccc]">
-                  <div className="bg-[#4a607a] text-white px-3.5 py-2 text-xs font-bold flex justify-between">
+                <div className="border border-slate-300">
+                  <div className="bg-[#0b1f3a] text-white px-3.5 py-2 text-xs font-bold flex justify-between">
                     <span>Filing, IRS Payment and Other Details</span>
                     <button type="button" onClick={() => setStep(4)} className="cursor-pointer">
                       <Edit className="w-3.5 h-3.5" />
                     </button>
                   </div>
                   <table className="w-full text-xs">
-                    <tbody className="divide-y divide-[#e5e5e5]">
+                    <tbody className="divide-y divide-slate-200">
                       <tr>
                         <td className="px-3 py-2 text-[#555] w-40">Filing Method</td>
                         <td className="px-3 py-2">{eFileMethod ? "E-file" : "Paper Mail"}</td>
@@ -2395,15 +2537,15 @@ function FileNewWizardInner() {
 
               {/* Right 2 Tables */}
               <div className="lg:col-span-6 space-y-4">
-                <div className="border border-[#cccccc]">
-                  <div className="bg-[#4a607a] text-white px-3.5 py-2 text-xs font-bold flex justify-between">
+                <div className="border border-slate-300">
+                  <div className="bg-[#0b1f3a] text-white px-3.5 py-2 text-xs font-bold flex justify-between">
                     <span>Vehicle Details</span>
                     <button type="button" onClick={() => setStep(3)} className="cursor-pointer">
                       <Edit className="w-3.5 h-3.5" />
                     </button>
                   </div>
                   <table className="w-full text-xs">
-                    <tbody className="divide-y divide-[#e5e5e5]">
+                    <tbody className="divide-y divide-slate-200">
                       <tr>
                         <td className="px-3 py-2">Taxable Vehicles</td>
                         <td className="px-3 py-2 text-right font-bold">
@@ -2436,21 +2578,21 @@ function FileNewWizardInner() {
                       </tr>
                     </tbody>
                   </table>
-                  <div className="p-2.5 text-center border-t border-[#e5e5e5]">
+                  <div className="p-2.5 text-center border-t border-slate-200">
                     <button
                       type="button"
                       onClick={() => setStep(3)}
-                      className="px-3.5 py-1.5 rounded-[2px] bg-[#0073b7] text-white text-xs font-semibold cursor-pointer"
+                      className="px-3.5 py-1.5 rounded-xl bg-[#0b1f3a] text-white text-xs font-semibold cursor-pointer"
                     >
                       Verify VIN Details
                     </button>
                   </div>
                 </div>
 
-                <div className="border border-[#cccccc]">
-                  <div className="bg-[#4a607a] text-white px-3.5 py-2 text-xs font-bold">Tax Due</div>
+                <div className="border border-slate-300">
+                  <div className="bg-[#0b1f3a] text-white px-3.5 py-2 text-xs font-bold">Tax Due</div>
                   <table className="w-full text-xs">
-                    <tbody className="divide-y divide-[#e5e5e5]">
+                    <tbody className="divide-y divide-slate-200">
                       <tr>
                         <td className="px-3 py-2">Tax Due</td>
                         <td className="px-3 py-2 text-right font-semibold">${totalTaxDue.toFixed(2)}</td>
@@ -2466,7 +2608,7 @@ function FileNewWizardInner() {
                     </tbody>
                   </table>
                   {excessCredit > 0 && (
-                    <div className="mx-3 mt-3 p-2.5 rounded-[2px] border border-amber-300 bg-amber-50 text-[11px] text-amber-900 text-left flex items-start gap-2">
+                    <div className="mx-3 mt-3 p-2.5 rounded-xl border border-amber-300 bg-amber-50 text-[11px] text-amber-900 text-left flex items-start gap-2">
                       <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                       <span>
                         <strong>${excessCredit.toFixed(2)} excess credit</strong> cannot be refunded on Form 2290. Claim it separately on{" "}
@@ -2474,7 +2616,7 @@ function FileNewWizardInner() {
                       </span>
                     </div>
                   )}
-                  <div className="p-4 text-center space-y-2.5 border-t border-[#e5e5e5] text-xs">
+                  <div className="p-4 text-center space-y-2.5 border-t border-slate-200 text-xs">
                     <div>View your tax Form 2290 PDF here</div>
                     {savedFiling && (
                       <div>
@@ -2482,7 +2624,7 @@ function FileNewWizardInner() {
                           href={buildPdfHref("form2290", savedFiling, activeBusiness)}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[2px] bg-[#d93025] hover:bg-[#b52219] text-white font-bold"
+                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#d93025] hover:bg-[#b52219] text-white font-bold"
                         >
                           <FileText className="w-4 h-4" /> View Tax Form in PDF
                         </a>
@@ -2493,7 +2635,7 @@ function FileNewWizardInner() {
                       <button
                         type="button"
                         onClick={() => setShowPinModal(true)}
-                        className="inline-flex items-center gap-1.5 px-5 py-2 rounded-[2px] bg-[#d93025] hover:bg-[#b52219] text-white font-bold cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-[#d93025] hover:bg-[#b52219] text-white font-bold cursor-pointer"
                       >
                         <Upload className="w-4 h-4" /> Submit Return To IRS
                       </button>
@@ -2508,7 +2650,7 @@ function FileNewWizardInner() {
         {/* STEP 8: FINISH / TRANSMITTED (td-finish.png & td-transmitted.png) */}
         {step === 8 && savedFiling && (
           <div className="space-y-6">
-            <div className="border border-[#cccccc] p-6 space-y-5 text-center">
+            <div className="border border-slate-300 p-6 space-y-5 text-center">
               <p className="text-xs font-bold text-[#222] max-w-2xl mx-auto">
                 Please make sure you complete the process by submitting your return to IRS for processing.
                 Unless you submit your return IRS will not receive it, make sure you have hit the Submit Return button.
@@ -2516,21 +2658,21 @@ function FileNewWizardInner() {
 
               {/* 3 Large Status Boxes */}
               <div className="grid sm:grid-cols-3 gap-4 max-w-2xl mx-auto">
-                <div className="border border-[#dcdcdc] p-5 bg-white space-y-2">
+                <div className="border border-slate-200 p-5 bg-white space-y-2">
                   <FileCheck2 className="w-10 h-10 mx-auto text-[#1e40af]" />
                   <div className="text-xs font-bold text-[#222]">Tax Return Completed</div>
                 </div>
-                <div className="border border-[#dcdcdc] p-5 bg-white space-y-2">
+                <div className="border border-slate-200 p-5 bg-white space-y-2">
                   {savedFiling.status === "ACCEPTED" || savedFiling.status === "TRANSMITTED_TO_IRS" ? (
                     <CheckCircle2 className="w-10 h-10 mx-auto text-[#1e40af]" />
                   ) : (
-                    <Upload className="w-10 h-10 mx-auto text-[#0073b7]" />
+                    <Upload className="w-10 h-10 mx-auto text-[#1e3a8a]" />
                   )}
                   <div className="text-xs font-bold text-[#222]">
                     {savedFiling.status === "PAID" ? "Yet to Submit" : "Tax Return Submitted"}
                   </div>
                 </div>
-                <div className="border border-[#dcdcdc] p-5 bg-white space-y-2">
+                <div className="border border-slate-200 p-5 bg-white space-y-2">
                   <FileText
                     className={`w-10 h-10 mx-auto ${savedFiling.status === "ACCEPTED" ? "text-[#d93025]" : "text-[#777]"
                       }`}
@@ -2546,7 +2688,7 @@ function FileNewWizardInner() {
                   <button
                     type="button"
                     onClick={() => setShowPinModal(true)}
-                    className="inline-flex items-center gap-1.5 px-6 py-2.5 rounded-[2px] bg-[#d93025] hover:bg-[#b52219] text-white text-sm font-bold cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-6 py-2.5 rounded-xl bg-[#d93025] hover:bg-[#b52219] text-white text-sm font-bold cursor-pointer"
                   >
                     <Upload className="w-4 h-4" /> Submit Return To IRS
                   </button>
@@ -2554,7 +2696,7 @@ function FileNewWizardInner() {
               )}
 
               {(savedFiling.status === "ACCEPTED" || savedFiling.status === "TRANSMITTED_TO_IRS") && (
-                <div className="bg-[#1e40af] text-white py-2.5 px-4 max-w-xl mx-auto text-xs font-bold rounded-[2px]">
+                <div className="bg-[#1e40af] text-white py-2.5 px-4 max-w-xl mx-auto text-xs font-bold rounded-xl">
                   Your return has been successfully submitted to IRS (Submission ID:{" "}
                   {savedFiling.irsSubmissionId})
                 </div>
@@ -2571,7 +2713,7 @@ function FileNewWizardInner() {
                   <button
                     type="button"
                     onClick={() => setStep(3)}
-                    className="px-4 py-1.5 rounded-[2px] bg-[#d93025] text-white font-bold cursor-pointer"
+                    className="px-4 py-1.5 rounded-xl bg-[#d93025] text-white font-bold cursor-pointer"
                   >
                     Fix &amp; Resubmit for Free
                   </button>
@@ -2584,16 +2726,16 @@ function FileNewWizardInner() {
                     href={buildPdfHref("schedule1", savedFiling, activeBusiness)}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[2px] bg-[#1e40af] hover:bg-[#1e3a8a] text-white text-xs font-bold"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs"
                   >
-                    <Download className="w-4 h-4" /> Download Stamped Schedule 1 PDF
+                    <Download className="w-4 h-4" /> Download Stamped Schedule 1 PDF (SAMPLE / DEMO)
                   </a>
                 )}
                 <a
                   href={buildPdfHref("form2290", savedFiling, activeBusiness)}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[2px] bg-[#d93025] text-white text-xs font-bold"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#d93025] text-white text-xs font-bold"
                 >
                   <FileText className="w-4 h-4" />{" "}
                   {savedFiling.formType === "8849_SCH6" ? "Form 8849 Claim PDF" : "Form 2290 PDF"}
@@ -2603,7 +2745,7 @@ function FileNewWizardInner() {
                     href={buildPdfHref("voucher", savedFiling, activeBusiness)}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[2px] border border-[#cccccc] bg-white text-xs font-bold text-[#222]"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-[#222]"
                   >
                     <Printer className="w-4 h-4" /> Form 2290-V Voucher
                   </a>
@@ -2612,14 +2754,14 @@ function FileNewWizardInner() {
                   <button
                     type="button"
                     onClick={() => setShowXmlModal(true)}
-                    className="px-4 py-2 rounded-[2px] border border-[#cccccc] bg-white text-xs font-bold cursor-pointer"
+                    className="px-4 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold cursor-pointer"
                   >
                     View MeF XML
                   </button>
                 )}
                 <Link
                   href="/dashboard"
-                  className="px-4 py-2 rounded-[2px] bg-[#0073b7] text-white text-xs font-bold"
+                  className="px-4 py-2 rounded-xl bg-[#0b1f3a] text-white text-xs font-bold"
                 >
                   Go to Dashboard
                 </Link>
@@ -2634,13 +2776,13 @@ function FileNewWizardInner() {
                   <button
                     type="button"
                     onClick={() => window.print()}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#0073b7] hover:underline cursor-pointer"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#1e3a8a] hover:underline cursor-pointer"
                   >
                     <Printer className="w-3.5 h-3.5" /> Print
                   </button>
                 </div>
-                <div className="border border-[#cccccc] bg-white p-5 text-xs space-y-4">
-                  <div className="flex flex-wrap justify-between gap-4 border-b border-[#e5e5e5] pb-4">
+                <div className="border border-slate-300 bg-white p-5 text-xs space-y-4">
+                  <div className="flex flex-wrap justify-between gap-4 border-b border-slate-200 pb-4">
                     <IrsHvutLogo compact />
                     <div className="text-[#444]">
                       <div className="font-semibold text-[#1e3a8a]">IRS-HVUT · 2290 tax filings</div>
@@ -2684,14 +2826,14 @@ function FileNewWizardInner() {
           </div>
         )}
 
-        {/* Bottom Gray Navigation Footer matching User Guide Screenshots */}
+        {/* Bottom Navigation Footer */}
         {step !== 6 && (
-          <div className="bg-[#eeeeee] border-t border-[#dcdcdc] -mx-5 -mb-5 px-5 py-3 flex items-center justify-between">
+          <div className="bg-slate-50 border-t border-slate-200 -mx-6 -mb-6 px-6 py-4 rounded-b-2xl flex items-center justify-between">
             <button
               type="button"
               disabled={step === 1}
               onClick={() => setStep((s) => Math.max(1, s - 1))}
-              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-[2px] bg-[#0073b7] hover:bg-[#005f97] text-white text-xs font-semibold cursor-pointer disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold cursor-pointer disabled:opacity-40 transition"
             >
               <ArrowLeftCircle className="w-3.5 h-3.5" /> Previous
             </button>
@@ -2699,22 +2841,22 @@ function FileNewWizardInner() {
               <button
                 type="button"
                 onClick={nextStep}
-                className="inline-flex items-center gap-1.5 px-5 py-1.5 rounded-[2px] bg-[#0073b7] hover:bg-[#005f97] text-white text-xs font-semibold cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs cursor-pointer transition"
               >
-                Next <ArrowRightCircle className="w-3.5 h-3.5" />
+                Save &amp; Continue <ArrowRightCircle className="w-3.5 h-3.5" />
               </button>
             ) : step === 7 ? (
               <button
                 type="button"
                 onClick={() => setStep(8)}
-                className="inline-flex items-center gap-1.5 px-5 py-1.5 rounded-[2px] bg-[#0073b7] hover:bg-[#005f97] text-white text-xs font-semibold cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs cursor-pointer transition"
               >
-                Next <ArrowRightCircle className="w-3.5 h-3.5" />
+                Continue to Submit <ArrowRightCircle className="w-3.5 h-3.5" />
               </button>
             ) : (
               <Link
                 href="/dashboard"
-                className="inline-flex items-center gap-1.5 px-5 py-1.5 rounded-[2px] bg-[#1e40af] hover:bg-[#1e3a8a] text-white text-xs font-semibold"
+                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#0b1f3a] hover:bg-[#132d52] text-white text-xs font-bold shadow-xs transition"
               >
                 Done — Return to Dashboard
               </Link>
@@ -2726,7 +2868,7 @@ function FileNewWizardInner() {
       {/* MODAL: ADD / EDIT VEHICLE (#1e40af Green Header matching td-vehicle-information-2.png & vin-add.png) */}
       {showAddModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
-          <div className="bg-white rounded-[2px] shadow-2xl max-w-xl w-full max-h-[90vh] overflow-y-auto">
+          <div className="bg-white rounded-xl shadow-2xl max-w-xl w-full max-h-[90vh] overflow-y-auto">
             <div className="bg-[#1e40af] text-white px-5 py-3 flex items-center justify-between">
               <h3 className="font-bold text-sm">
                 {draftLine.lineType === "VIN_CORRECTION"
@@ -2775,7 +2917,7 @@ function FileNewWizardInner() {
                         };
                       });
                     }}
-                    className="w-full border border-[#cccccc] rounded-[2px] px-2.5 py-2 text-sm bg-white"
+                    className="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-sm bg-white"
                   >
                     <option value="TAXABLE">Taxable Vehicle</option>
                     <option value="SUSPENDED">Suspended Vehicle</option>
@@ -2817,7 +2959,7 @@ function FileNewWizardInner() {
                       });
                     }}
                     placeholder="e.g. 101"
-                    className="w-full border border-[#cccccc] rounded-[2px] px-2.5 py-2 text-sm"
+                    className="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-sm"
                   />
                 </label>
               </div>
@@ -2828,7 +2970,7 @@ function FileNewWizardInner() {
                     <label className="block space-y-1">
                       <span className="font-bold text-[#222] text-xs flex items-center justify-between">
                         <span>Fetched Previous Vehicle (Filed Return / Fleet Roster)</span>
-                        <span className="text-[11px] font-normal text-[#0073b7]">
+                        <span className="text-[11px] font-normal text-[#1e3a8a]">
                           {priorBusinessVehicles.length} vehicle(s) available
                         </span>
                       </span>
@@ -2854,7 +2996,7 @@ function FileNewWizardInner() {
                             isAgricultural: picked.isAgricultural,
                           }));
                         }}
-                        className="w-full border border-[#cccccc] rounded-[2px] px-2.5 py-2 text-xs bg-[#f8fafc] font-mono"
+                        className="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs bg-[#f8fafc] font-mono"
                       >
                         <option value="">-- Select previously filed vehicle --</option>
                         {priorBusinessVehicles.map((v) => (
@@ -2878,7 +3020,7 @@ function FileNewWizardInner() {
                         setDraftLine((d) => ({ ...d, priorVin: e.target.value.toUpperCase() }))
                       }
                       placeholder="Enter previous incorrect 17-char VIN"
-                      className="w-full border border-[#cccccc] rounded-[2px] px-2.5 py-2 text-sm font-mono uppercase"
+                      className="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-sm font-mono uppercase"
                     />
                   </label>
                 </div>
@@ -2898,7 +3040,7 @@ function FileNewWizardInner() {
                         vin: generateValidTestVin(Math.floor(Math.random() * 500)),
                       }))
                     }
-                    className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0073b7] hover:underline cursor-pointer"
+                    className="inline-flex items-center gap-1 text-[11px] font-bold text-[#1e3a8a] hover:underline cursor-pointer"
                   >
                     <Sparkles className="w-3 h-3" /> Auto-Gen Valid VIN
                   </button>
@@ -2910,7 +3052,7 @@ function FileNewWizardInner() {
                     setDraftLine((d) => ({ ...d, vin: e.target.value.toUpperCase() }))
                   }
                   placeholder="1FUJA6CV56LW12345"
-                  className="w-full border border-[#cccccc] rounded-[2px] px-2.5 py-2 text-sm font-mono uppercase"
+                  className="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-sm font-mono uppercase"
                 />
               </div>
 
@@ -2933,7 +3075,7 @@ function FileNewWizardInner() {
                     onChange={(e) =>
                       setDraftLine((d) => ({ ...d, priorWeightCategory: e.target.value as WeightCategory }))
                     }
-                    className="w-full border border-[#cccccc] rounded-[2px] px-2.5 py-2 text-sm bg-white"
+                    className="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-sm bg-white"
                   >
                     {WEIGHT_CATEGORIES.filter((c) => c.category !== "W").map((c) => (
                       <option key={c.category} value={c.category}>
@@ -2953,7 +3095,7 @@ function FileNewWizardInner() {
                   onChange={(e) =>
                     setDraftLine((d) => ({ ...d, weightCategory: e.target.value as WeightCategory }))
                   }
-                  className="w-full border border-[#cccccc] rounded-[2px] px-2.5 py-2 text-sm bg-white"
+                  className="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-sm bg-white"
                 >
                   {WEIGHT_CATEGORIES.map((c) => (
                     <option key={c.category} value={c.category}>
@@ -2975,7 +3117,7 @@ function FileNewWizardInner() {
               </label>
 
               {CREDIT_TYPES.has((draftLine.lineType || "TAXABLE") as VehicleLineType) && (
-                <div className="grid sm:grid-cols-2 gap-3 p-3 border border-[#cccccc] bg-[#f8f9fa]">
+                <div className="grid sm:grid-cols-2 gap-3 p-3 border border-slate-300 bg-[#f8f9fa]">
                   <label className="block space-y-1">
                     <span className="font-bold">Credit Amount ($)</span>
                     <input
@@ -2995,7 +3137,7 @@ function FileNewWizardInner() {
                       onChange={(e) =>
                         setDraftLine((d) => ({ ...d, priorTaxPaid: Number(e.target.value) }))
                       }
-                      className="w-full border border-[#cccccc] px-2 py-1.5 bg-white"
+                      className="w-full border border-slate-300 px-2 py-1.5 bg-white"
                     />
                     {draftLine.lineType === "CREDIT" && (
                       <span className="block text-[10px] text-slate-500">
@@ -3024,13 +3166,13 @@ function FileNewWizardInner() {
                           };
                         });
                       }}
-                      className="w-full border border-[#cccccc] px-2 py-1.5 bg-white"
+                      className="w-full border border-slate-300 px-2 py-1.5 bg-white"
                     />
                   </label>
                 </div>
               )}
 
-              <div className="bg-[#f4f7f5] border border-[#dcdcdc] px-3 py-2 flex justify-between font-bold">
+              <div className="bg-[#f4f7f5] border border-slate-200 px-3 py-2 flex justify-between font-bold">
                 <span>Calculated Tax / Credit</span>
                 <span className="text-[#1e40af]">${draftComputedTax.toFixed(2)}</span>
               </div>
@@ -3039,7 +3181,7 @@ function FileNewWizardInner() {
                 <button
                   type="button"
                   onClick={() => handleSaveVehicleLine(false)}
-                  className="px-5 py-2 rounded-[2px] bg-[#1e40af] hover:bg-[#1e3a8a] text-white font-bold cursor-pointer"
+                  className="px-5 py-2 rounded-xl bg-[#1e40af] hover:bg-[#1e3a8a] text-white font-bold cursor-pointer"
                 >
                   Save
                 </button>
@@ -3047,7 +3189,7 @@ function FileNewWizardInner() {
                   <button
                     type="button"
                     onClick={() => handleSaveVehicleLine(true)}
-                    className="px-5 py-2 rounded-[2px] bg-[#1e40af] hover:bg-[#1e3a8a] text-white font-bold cursor-pointer"
+                    className="px-5 py-2 rounded-xl bg-[#1e40af] hover:bg-[#1e3a8a] text-white font-bold cursor-pointer"
                   >
                     Save &amp; Add Another
                   </button>
@@ -3061,7 +3203,7 @@ function FileNewWizardInner() {
       {/* MODAL: TRANSACTION PIN (td-finish.png) */}
       {showPinModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
-          <div className="bg-white rounded-[2px] shadow-2xl max-w-md w-full">
+          <div className="bg-white rounded-xl shadow-2xl max-w-md w-full">
             <div className="bg-[#1e40af] text-white px-5 py-3 flex items-center justify-between">
               <h3 className="font-bold text-sm">Transaction PIN</h3>
               <button
@@ -3083,7 +3225,7 @@ function FileNewWizardInner() {
                   required
                   value={pinSignature}
                   onChange={(e) => setPinSignature(e.target.value.replace(/\D/g, ""))}
-                  className="w-full border border-[#0073b7] rounded-[2px] px-3 py-2 text-sm font-mono"
+                  className="w-full border border-[#1e3a8a] rounded-xl px-3 py-2 text-sm font-mono"
                 />
               </label>
               <p className="text-[#444]">
@@ -3094,7 +3236,7 @@ function FileNewWizardInner() {
                 <button
                   type="submit"
                   disabled={busy}
-                  className="px-5 py-2 rounded-[2px] bg-[#1e40af] hover:bg-[#1e3a8a] text-white font-bold cursor-pointer"
+                  className="px-5 py-2 rounded-xl bg-[#1e40af] hover:bg-[#1e3a8a] text-white font-bold cursor-pointer"
                 >
                   {busy ? "Submitting..." : "Submit"}
                 </button>
@@ -3107,7 +3249,7 @@ function FileNewWizardInner() {
       {/* MODAL: IMPORT ROSTER */}
       {showImportModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
-          <div className="bg-white rounded-[2px] shadow-2xl max-w-xl w-full max-h-[85vh] overflow-y-auto">
+          <div className="bg-white rounded-xl shadow-2xl max-w-xl w-full max-h-[85vh] overflow-y-auto">
             <div className="bg-[#1e40af] text-white px-5 py-3 flex items-center justify-between">
               <h3 className="font-bold text-sm">Import Fleet Vehicles</h3>
               <button
@@ -3126,11 +3268,11 @@ function FileNewWizardInner() {
                   <button
                     type="button"
                     onClick={() => setSelectedRosterIds(businessRoster.map((v) => v.id))}
-                    className="text-[#0073b7] font-bold hover:underline cursor-pointer"
+                    className="text-[#1e3a8a] font-bold hover:underline cursor-pointer"
                   >
                     Select All ({businessRoster.length})
                   </button>
-                  <div className="border border-[#cccccc] divide-y divide-[#e5e5e5] max-h-60 overflow-y-auto">
+                  <div className="border border-slate-300 divide-y divide-slate-200 max-h-60 overflow-y-auto">
                     {businessRoster.map((v) => (
                       <label key={v.id} className="flex items-center justify-between px-3 py-2 cursor-pointer">
                         <span className="flex items-center gap-2">
@@ -3156,7 +3298,7 @@ function FileNewWizardInner() {
                 <button
                   type="button"
                   onClick={() => setShowImportModal(false)}
-                  className="px-4 py-1.5 border border-[#cccccc] cursor-pointer"
+                  className="px-4 py-1.5 border border-slate-300 cursor-pointer"
                 >
                   Close
                 </button>
@@ -3177,7 +3319,7 @@ function FileNewWizardInner() {
       {/* MODAL: BULK UPLOAD */}
       {showBulkModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
-          <div className="bg-white rounded-[2px] shadow-2xl max-w-2xl w-full max-h-[85vh] overflow-y-auto">
+          <div className="bg-white rounded-xl shadow-2xl max-w-2xl w-full max-h-[85vh] overflow-y-auto">
             <div className="bg-[#1e40af] text-white px-5 py-3 flex items-center justify-between">
               <h3 className="font-bold text-sm">Bulk Upload Vehicles (CSV)</h3>
               <button
@@ -3189,7 +3331,7 @@ function FileNewWizardInner() {
               </button>
             </div>
             <div className="p-5 space-y-3 text-xs">
-              <div className="flex items-center justify-between bg-[#f4f4f4] border border-[#dcdcdc] p-3">
+              <div className="flex items-center justify-between bg-slate-50 border border-slate-200 p-3">
                 <span>Headers: VIN, UnitNumber, WeightCategory, LineType, Logging, Agricultural</span>
                 <button
                   type="button"
@@ -3206,12 +3348,12 @@ function FileNewWizardInner() {
                   const file = e.target.files?.[0];
                   if (file) handleBulkCsvFile(file);
                 }}
-                className="block w-full border border-[#cccccc] p-2"
+                className="block w-full border border-slate-300 p-2"
               />
               {bulkPreview.length > 0 && (
-                <div className="border border-[#cccccc] max-h-56 overflow-y-auto">
+                <div className="border border-slate-300 max-h-56 overflow-y-auto">
                   <table className="w-full text-xs text-left">
-                    <thead className="bg-[#34495e] text-white">
+                    <thead className="bg-[#0b1f3a] text-white">
                       <tr>
                         <th className="px-3 py-1.5">VIN</th>
                         <th className="px-3 py-1.5">Weight</th>
@@ -3219,7 +3361,7 @@ function FileNewWizardInner() {
                         <th className="px-3 py-1.5 text-right">Tax</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#e5e5e5]">
+                    <tbody className="divide-y divide-slate-200">
                       {bulkPreview.map((r, i) => (
                         <tr key={i}>
                           <td className="px-3 py-1.5 font-mono">{r.vin}</td>
@@ -3242,7 +3384,7 @@ function FileNewWizardInner() {
                 <button
                   type="button"
                   onClick={() => setShowBulkModal(false)}
-                  className="px-4 py-1.5 border border-[#cccccc] cursor-pointer"
+                  className="px-4 py-1.5 border border-slate-300 cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -3263,8 +3405,8 @@ function FileNewWizardInner() {
       {/* MODAL: MEF XML */}
       {showXmlModal && savedFiling?.mefXml && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
-          <div className="bg-white rounded-[2px] shadow-2xl max-w-3xl w-full max-h-[85vh] flex flex-col">
-            <div className="bg-[#34495e] text-white px-5 py-3 flex items-center justify-between">
+          <div className="bg-white rounded-xl shadow-2xl max-w-3xl w-full max-h-[85vh] flex flex-col">
+            <div className="bg-[#0b1f3a] text-white px-5 py-3 flex items-center justify-between">
               <h3 className="font-bold text-sm">IRS MeF XML ({savedFiling.irsSubmissionId})</h3>
               <button
                 type="button"
