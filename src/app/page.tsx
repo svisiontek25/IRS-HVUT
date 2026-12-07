@@ -1,11 +1,12 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   ArrowRight,
+  BookOpen,
   Calculator,
   CheckCircle2,
   Eye,
@@ -15,6 +16,7 @@ import {
   LogOut,
   Mail,
   ShieldCheck,
+  X,
 } from "lucide-react";
 import { usePoc } from "@/components/PocProvider";
 
@@ -34,6 +36,12 @@ export default function HomePage() {
   const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setGuideOpen(true), 350);
+    return () => clearTimeout(timer);
+  }, []);
 
   async function handleQuickLogin(e: React.FormEvent) {
     e.preventDefault();
@@ -313,6 +321,125 @@ export default function HomePage() {
           </div>
         </div>
       </div>
+
+      {/* Bottom Slide-Up User Guide Drawer */}
+      <div
+        className={`fixed bottom-4 inset-x-4 sm:left-auto sm:right-6 sm:max-w-2xl z-50 transition-transform duration-500 ease-out ${
+          guideOpen ? "translate-y-0" : "translate-y-[120%] pointer-events-none"
+        }`}
+        aria-hidden={!guideOpen}
+      >
+        <div className="rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden">
+          {/* Navy Gradient Header */}
+          <div className="bg-gradient-to-r from-[#0b1f3a] via-[#132d52] to-[#1e3a8a] text-white px-5 py-4 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center shrink-0">
+                <BookOpen className="w-5 h-5 text-emerald-400" />
+              </div>
+              <div>
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-emerald-300">
+                  Quick Start Walkthrough
+                </div>
+                <h2 className="text-sm sm:text-base font-bold text-white">
+                  How to File IRS Form 2290 &amp; Get Schedule 1
+                </h2>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setGuideOpen(false)}
+              aria-label="Close User Guide"
+              className="p-1.5 rounded-lg hover:bg-white/10 text-slate-200 hover:text-white cursor-pointer transition"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          {/* Body */}
+          <div className="bg-slate-50/70 p-5 space-y-4">
+            {/* 3-Step Walkthrough Cards */}
+            <div className="grid sm:grid-cols-3 gap-3 text-xs">
+              <div className="bg-white rounded-xl border border-slate-200 p-3.5 space-y-1.5 shadow-2xs">
+                <div className="text-[11px] font-bold text-emerald-700 uppercase tracking-wide">
+                  Step 1 • Setup
+                </div>
+                <div className="font-bold text-slate-900">Add Business &amp; EIN</div>
+                <p className="text-slate-600 leading-relaxed">
+                  Enter legal name, 9-digit EIN, Name Control, and Signing Authority.
+                </p>
+              </div>
+
+              <div className="bg-white rounded-xl border border-slate-200 p-3.5 space-y-1.5 shadow-2xs">
+                <div className="text-[11px] font-bold text-emerald-700 uppercase tracking-wide">
+                  Step 2 • Fleet
+                </div>
+                <div className="font-bold text-slate-900">Add, Import or CSV Upload</div>
+                <p className="text-slate-600 leading-relaxed">
+                  Taxable A–V, Low-Mileage Suspended Cat W, Prior-Year 8a/8b, or Credits.
+                </p>
+              </div>
+
+              <div className="bg-white rounded-xl border border-slate-200 p-3.5 space-y-1.5 shadow-2xs">
+                <div className="text-[11px] font-bold text-emerald-700 uppercase tracking-wide">
+                  Step 3 • E-File
+                </div>
+                <div className="font-bold text-slate-900">Transmit &amp; Get Schedule 1</div>
+                <p className="text-slate-600 leading-relaxed">
+                  EFW, EFTPS, Card, or 2290-V Check, 5-digit PIN, and Schedule 1 PDF.
+                </p>
+              </div>
+            </div>
+
+            {/* Scenario Badges */}
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+              {[
+                "Taxable (A–V)",
+                "Suspended (≤5k/7.5k mi)",
+                "Prior-Year (Line 8a/8b)",
+                "Free VIN Correction",
+                "Sold / 8849 Credits",
+              ].map((badge) => (
+                <span
+                  key={badge}
+                  className="px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-700 font-semibold"
+                >
+                  {badge}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          {/* Footer */}
+          <div className="bg-white border-t border-slate-200 px-5 py-3 flex items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={() => setGuideOpen(false)}
+              className="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer transition"
+            >
+              Dismiss
+            </button>
+            <Link
+              href="/user-guide"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition"
+            >
+              <span>Open Full User Guide</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      {/* Floating Reopen Pill Button when dismissed */}
+      {!guideOpen && (
+        <button
+          type="button"
+          onClick={() => setGuideOpen(true)}
+          className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#0b1f3a] hover:bg-[#132d52] text-white text-xs font-bold shadow-lg border border-white/15 cursor-pointer transition"
+        >
+          <BookOpen className="w-4 h-4 text-emerald-400" />
+          <span>2290 User Guide</span>
+        </button>
+      )}
     </div>
   );
 }

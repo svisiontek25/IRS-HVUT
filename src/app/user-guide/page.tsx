@@ -10,6 +10,7 @@ import {
   ChevronsLeft,
   ChevronsRight,
   Home,
+  ShieldCheck,
 } from "lucide-react";
 
 interface GuideSlide {
@@ -40,63 +41,63 @@ const GUIDE_CATEGORIES: GuideCategory[] = [
       },
       {
         pill: "Add Business",
-        title: "Add Business Information, Point of Contact & Signing Authority",
+        title: "Add Business Entity, Point of Contact & Signing Authority",
         image: "/app-screens/hvut-06-business-edit.png",
-        caption: "Enter your Legal Business Name, Name Control, 9-digit EIN, Business Type, and Signing Authority.",
+        caption: "Enter your Legal Business Name, Name Control, 9-digit EIN, Business Type, Signing Authority, and optional Third-Party Designee.",
       },
       {
         pill: "Get Started",
-        title: "Step 1 — Get Started",
+        title: "Step 1 — Get Started (8-Step Numbered Pill Stepper)",
         image: "/app-screens/hvut-08-wizard-step1-get-started.png",
-        caption: "Select your Business, Tax Return Type (Form 2290 Tax), Tax Year, and Month of First Use.",
+        caption: "Select your Business, illustrated Tax Return Type (Form 2290 Tax, Amendment, VIN Correction, or 8849 Claim), Tax Year, and Month of First Use.",
       },
       {
         pill: "Tax Options",
         title: "Step 2 — Reporting Vehicles",
         image: "/app-screens/hvut-09-wizard-step2-reporting-vehicles.png",
-        caption: "Choose the vehicle categories included in this return (Taxable, Suspended, Credits, Prior Year).",
+        caption: "Choose from the illustrated vehicle category cards (Taxable, Suspended Cat W, Sold/Destroyed Credits, Low Mileage Credits, Prior Year Suspended).",
       },
       {
         pill: "Vehicle Info",
         title: "Step 3 — Vehicle Information & Fleet Manager",
         image: "/app-screens/hvut-10-wizard-step3-vehicle-info.png",
-        caption: "Add vehicles one-by-one, import from your fleet roster, or bulk upload via spreadsheet.",
+        caption: "Add vehicles one-by-one, import from your saved fleet roster, or bulk upload via CSV with automatic VIN check-digit & prior-correction matching.",
       },
       {
         pill: "IRS Options",
         title: "Step 4 — IRS Filing & Payment Options",
         image: "/app-screens/hvut-11-wizard-step4-irs-options.png",
-        caption: "Select E-file method and IRS tax payment method (EFW Direct Debit, EFTPS, or Check / 2290-V).",
+        caption: "Select Electronic or Paper filing and your IRS tax payment method (EFW Direct Debit, EFTPS.gov, Credit/Debit Card, or Check / Money Order).",
       },
       {
         pill: "Pricing",
         title: "Step 5 — Pricing & Purchase Summary",
         image: "/app-screens/hvut-12-wizard-step5-pricing-summary.png",
-        caption: "Review transparent platform fee breakdown ($7.99 single vehicle) plus optional SMS alerts.",
+        caption: "Choose a filing package (Standard, Large Fleet, Best Value), toggle FAX/SMS/Email alerts, apply promo codes, and review the Purchase Summary.",
       },
       {
         pill: "Checkout",
-        title: "Step 6 — Payment Information (Stripe)",
+        title: "Step 6 — Payment Information & Live Virtual Card Preview",
         image: "/app-screens/hvut-13-wizard-step6-payment-checkout.png",
-        caption: "Complete service-fee checkout securely using Visa, MasterCard, Amex, or Discover powered by Stripe.",
+        caption: "Use Stripe Express Checkout or enter card details with the live Virtual Credit Card preview (Visa, MasterCard, Amex, Discover).",
       },
       {
         pill: "Form Summary",
         title: "Step 7 — Form Summary, Tax Audit & Submission",
         image: "/app-screens/hvut-14-wizard-step7-form-summary.png",
-        caption: "Audit your Form 2290 summary, authorize Jurat consent, enter 5-digit PIN, and transmit to IRS.",
+        caption: "Audit your Business, Payment, Vehicle, and IRS Tax Summary cards, preview Form 2290 PDF, authorize Jurat consent with 5-digit PIN, and transmit.",
       },
       {
         pill: "Schedule 1",
-        title: "Accepted & Stamped Schedule 1 Proof of Payment",
+        title: "Step 8 & IRS Processing — Stamped Schedule 1 (SAMPLE / DEMO)",
         image: "/app-screens/hvut-15-post-filing.png",
-        caption: "Track real-time submission status and download your official IRS Watermarked Schedule 1 PDF.",
+        caption: "Track the 10-stage IRS MeF Processing timeline on /irs-processing and download your watermarked Schedule 1 PDF (SAMPLE / DEMO).",
       },
       {
         pill: "Dashboard",
-        title: "Dashboard & Return Summary Vault",
+        title: "Executive Dashboard, KPI Cards & Saved Fleet Roster",
         image: "/app-screens/hvut-07-dashboard.png",
-        caption: "Download Form 2290 PDFs, Watermarked Schedule 1 copies, or start amendments from Dashboard.",
+        caption: "Switch entities in the navy hero bar, filter returns by status, inspect 4-step e-file progress bars, download PDFs/XML, and view your Fleet Roster.",
       },
     ],
   },
@@ -109,7 +110,7 @@ const GUIDE_CATEGORIES: GuideCategory[] = [
         pill: "Exceed Mileage",
         title: "Form 2290 Amendment — Suspended Vehicle Exceeded Mileage Limit",
         image: "/app-screens/hvut-08-wizard-step1-get-started.png",
-        caption: "Select 'Suspended Vehicle Exceeds Mileage Use Limit' and specify the month the threshold was crossed.",
+        caption: "Select 'Suspended Vehicle Exceeds Mileage Use Limit' in Step 2 and specify the month the 5,000-mile (7,500 agricultural) threshold was crossed.",
       },
     ],
   },
@@ -133,9 +134,9 @@ const GUIDE_CATEGORIES: GuideCategory[] = [
     slides: [
       {
         pill: "VIN Correction",
-        title: "Free Form 2290 VIN Correction",
+        title: "Free Form 2290 VIN Correction ($0 Service Fee)",
         image: "/app-screens/hvut-10-wizard-step3-vehicle-info.png",
-        caption: "Enter Previous VIN, Correct VIN, Weight Category, and explanation to regenerate Schedule 1.",
+        caption: "Select a previously filed vehicle, enter the Corrected 17-char VIN, and submit. Once IRS-accepted, your Fleet Roster updates in place while preserving original VIN history.",
       },
     ],
   },
@@ -148,7 +149,7 @@ const GUIDE_CATEGORIES: GuideCategory[] = [
         pill: "Sold / Destroyed Credits",
         title: "Claim HVUT Credit on Sold, Destroyed, or Stolen Vehicles",
         image: "/app-screens/hvut-11-wizard-step4-irs-options.png",
-        caption: "Enter VIN, weight, disposition date, and prior tax paid to offset current tax or claim Form 8849 refund.",
+        caption: "Enter VIN, weight, disposition date, and prior tax paid to offset current tax or claim a Form 8849 Schedule 6 refund.",
       },
     ],
   },
@@ -161,7 +162,7 @@ const GUIDE_CATEGORIES: GuideCategory[] = [
         pill: "Bulk CSV Upload",
         title: "Bulk Upload Fleet Vehicles via CSV Spreadsheet",
         image: "/app-screens/hvut-10-wizard-step3-vehicle-info.png",
-        caption: "Download the IRS-HVUT CSV template, upload your fleet file, and review row-by-row VIN validation.",
+        caption: "Download the IRS-HVUT CSV template, upload your fleet file, and review row-by-row VIN validation with automatic corrected-VIN recognition.",
       },
     ],
   },
@@ -181,44 +182,62 @@ export default function UserGuidePage() {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="bg-[#eeeeee] border border-[#dcdcdc] rounded-[2px] px-4 py-2 text-xs text-[#555] flex items-center justify-between">
-        <div className="flex items-center gap-1.5">
-          <Link href="/dashboard" className="text-[#0073b7] hover:underline inline-flex items-center gap-1 font-medium">
-            <Home className="w-3.5 h-3.5" /> My Home
+    <div className="space-y-6">
+      {/* Breadcrumb */}
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+        <div className="flex items-center gap-2">
+          <Link
+            href="/dashboard"
+            className="text-[#0b1f3a] font-semibold hover:underline inline-flex items-center gap-1"
+          >
+            <Home className="w-3.5 h-3.5" /> Dashboard
           </Link>
           <span>/</span>
-          <span>2290 User Guide</span>
+          <span className="text-slate-700 font-medium">2290 Visual User Guide</span>
         </div>
-        <Link href={activeCategory.targetHref} className="text-[#1e40af] font-bold hover:underline">
+        <Link href={activeCategory.targetHref} className="text-emerald-700 font-bold hover:underline">
           Try {activeCategory.label} Now -&gt;
         </Link>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2 text-[#1e40af]">
-          <BookOpen className="w-6 h-6" />
-          <h1 className="text-[24px] font-normal">IRS-HVUT 2290 Visual User Guide</h1>
+      {/* Navy Gradient Header */}
+      <section className="rounded-2xl bg-gradient-to-br from-[#0b1f3a] via-[#132d52] to-[#1e3a8a] text-white p-6 shadow-md flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5">
+          <div className="w-12 h-12 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center">
+            <BookOpen className="w-6 h-6 text-emerald-400" />
+          </div>
+          <div>
+            <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-emerald-300">
+              <ShieldCheck className="w-3.5 h-3.5" />
+              Interactive Walkthrough
+            </div>
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight">
+              IRS-HVUT 2290 Visual User Guide
+            </h1>
+          </div>
         </div>
+
         <Link
           href={activeCategory.targetHref}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[2px] bg-[#1e40af] hover:bg-[#1e3a8a] text-white text-xs font-bold"
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold shadow-sm transition"
         >
-          Launch {activeCategory.label} in E-File Wizard <ArrowRight className="w-3.5 h-3.5" />
+          <span>Launch {activeCategory.label} in E-File Wizard</span>
+          <ArrowRight className="w-4 h-4" />
         </Link>
-      </div>
+      </section>
 
-      {/* IRS-HVUT 2290 User Guide Category Tabs */}
-      <div className="flex flex-wrap gap-1.5 border-b border-[#cccccc] pb-2">
+      {/* Segmented Category Pills */}
+      <div className="flex flex-wrap gap-1.5 bg-slate-100 p-1.5 rounded-2xl border border-slate-200">
         {GUIDE_CATEGORIES.map((c) => (
           <button
             key={c.id}
             type="button"
             onClick={() => chooseCategory(c.id)}
-            className={`px-3.5 py-2 text-xs font-bold rounded-[2px] cursor-pointer transition ${c.id === activeCategory.id
-                ? "bg-[#1e40af] text-white"
-                : "bg-[#f2f2f2] border border-[#cccccc] text-[#333] hover:bg-slate-200"
-              }`}
+            className={`px-3.5 py-2 text-xs font-semibold rounded-xl cursor-pointer transition ${
+              c.id === activeCategory.id
+                ? "bg-white text-[#0b1f3a] shadow-xs font-bold"
+                : "text-slate-600 hover:text-slate-900"
+            }`}
           >
             {c.label}
           </button>
@@ -226,18 +245,18 @@ export default function UserGuidePage() {
       </div>
 
       {/* Carousel Box */}
-      <div className="bg-white border border-[#cccccc] rounded-[2px] p-5 shadow-2xs space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-base font-bold text-[#1e40af]">{slide.title}</h2>
-            <p className="text-xs text-[#444] mt-0.5">{slide.caption}</p>
+            <h2 className="text-base font-bold text-slate-900">{slide.title}</h2>
+            <p className="text-xs text-slate-600 mt-1">{slide.caption}</p>
           </div>
           <div className="flex items-center gap-1.5 text-xs">
             <button
               type="button"
               disabled={slideIdx === 0}
               onClick={() => setSlideIdx(0)}
-              className="inline-flex items-center gap-1 px-2.5 py-1 border border-[#cccccc] bg-[#f8f8f8] hover:bg-white disabled:opacity-40 cursor-pointer"
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 font-semibold text-slate-700 disabled:opacity-40 cursor-pointer transition"
             >
               <ChevronsLeft className="w-3.5 h-3.5" /> First
             </button>
@@ -245,7 +264,7 @@ export default function UserGuidePage() {
               type="button"
               disabled={slideIdx === 0}
               onClick={() => setSlideIdx((i) => Math.max(0, i - 1))}
-              className="inline-flex items-center gap-1 px-2.5 py-1 border border-[#cccccc] bg-[#f8f8f8] hover:bg-white disabled:opacity-40 cursor-pointer"
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 font-semibold text-slate-700 disabled:opacity-40 cursor-pointer transition"
             >
               <ChevronLeft className="w-3.5 h-3.5" /> Previous
             </button>
@@ -253,7 +272,7 @@ export default function UserGuidePage() {
               type="button"
               disabled={slideIdx >= total - 1}
               onClick={() => setSlideIdx((i) => Math.min(total - 1, i + 1))}
-              className="inline-flex items-center gap-1 px-2.5 py-1 border border-[#cccccc] bg-[#f8f8f8] hover:bg-white disabled:opacity-40 cursor-pointer"
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 font-semibold text-slate-700 disabled:opacity-40 cursor-pointer transition"
             >
               Next <ChevronRight className="w-3.5 h-3.5" />
             </button>
@@ -261,7 +280,7 @@ export default function UserGuidePage() {
               type="button"
               disabled={slideIdx >= total - 1}
               onClick={() => setSlideIdx(total - 1)}
-              className="inline-flex items-center gap-1 px-2.5 py-1 border border-[#cccccc] bg-[#f8f8f8] hover:bg-white disabled:opacity-40 cursor-pointer"
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 font-semibold text-slate-700 disabled:opacity-40 cursor-pointer transition"
             >
               Last <ChevronsRight className="w-3.5 h-3.5" />
             </button>
@@ -275,10 +294,11 @@ export default function UserGuidePage() {
               key={s.pill}
               type="button"
               onClick={() => setSlideIdx(idx)}
-              className={`px-2.5 py-1 rounded-[2px] text-[11px] font-semibold border cursor-pointer ${idx === slideIdx
-                  ? "bg-[#1e40af] border-[#1e40af] text-white"
-                  : "bg-[#f8f9fa] border-[#cccccc] text-[#333] hover:bg-slate-100"
-                }`}
+              className={`px-3 py-1.5 rounded-xl text-[11px] font-semibold border cursor-pointer transition ${
+                idx === slideIdx
+                  ? "bg-[#0b1f3a] border-[#0b1f3a] text-white shadow-xs"
+                  : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100"
+              }`}
             >
               {idx + 1}. {s.pill}
             </button>
@@ -286,12 +306,12 @@ export default function UserGuidePage() {
         </div>
 
         {/* Screenshot Viewport */}
-        <div className="border border-[#cccccc] bg-[#f8f9fa] p-3 text-center">
+        <div className="border border-slate-200 rounded-2xl bg-slate-50 p-4 text-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={slide.image}
             alt={slide.title}
-            className="mx-auto max-h-[640px] w-auto border border-[#dcdcdc] shadow-xs"
+            className="mx-auto max-h-[640px] w-auto rounded-xl border border-slate-200 shadow-sm"
           />
         </div>
       </div>
