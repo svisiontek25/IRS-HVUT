@@ -92,10 +92,19 @@ export interface BusinessEntity {
   thirdPartyDesignee?: ThirdPartyDesignee;
 }
 
+export interface VinCorrectionHistoryEntry {
+  previousVin: string;
+  newVin: string;
+  correctedAt: string;
+  filingId?: string;
+}
+
 export interface Vehicle {
   id: string;
   businessId: string;
   vin: string;
+  originalVin?: string;
+  vinHistory?: VinCorrectionHistoryEntry[];
   unitNumber?: string;
   defaultWeightCategory: WeightCategory;
   isLogging: boolean;

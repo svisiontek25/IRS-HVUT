@@ -112,7 +112,8 @@ export function getDb(): DatabaseSync {
       default_weight_category TEXT NOT NULL,
       is_logging INTEGER NOT NULL DEFAULT 0,
       is_agricultural INTEGER NOT NULL DEFAULT 0,
-      status TEXT NOT NULL DEFAULT 'ACTIVE'
+      status TEXT NOT NULL DEFAULT 'ACTIVE',
+      metadata_json TEXT
     );
 
     CREATE TABLE IF NOT EXISTS filings (
@@ -175,6 +176,7 @@ export function getDb(): DatabaseSync {
 
   ensureColumn(db, "users", "metadata_json", "TEXT");
   ensureColumn(db, "businesses", "metadata_json", "TEXT");
+  ensureColumn(db, "vehicles", "metadata_json", "TEXT");
 
   dbInstance = db;
   seedIfEmpty(db);
@@ -451,34 +453,161 @@ export function listVehicles(businessId?: string): Vehicle[] {
       : db.prepare("SELECT * FROM vehicles").all()
   ) as Record<string, unknown>[];
 
-  return rows.map((r) => ({
-    id: String(r.id),
-    businessId: String(r.business_id),
-    vin: String(r.vin),
-    unitNumber: r.unit_number ? String(r.unit_number) : undefined,
-    defaultWeightCategory: String(r.default_weight_category) as Vehicle["defaultWeightCategory"],
-    isLogging: Boolean(r.is_logging),
-    isAgricultural: Boolean(r.is_agricultural),
-    status: String(r.status) as Vehicle["status"],
-  }));
+  return rows.map((r) => {
+    const meta = r.metadata_json ? JSON.parse(String(r.metadata_json)) : {};
+    return {
+      id: String(r.id),
+      businessId: String(r.business_id),
+      vin: String(r.vin).toUpperCase(),
+      originalVin: meta.originalVin ? String(meta.originalVin).toUpperCase() : undefined,
+      vinHistory: Array.isArray(meta.vinHistory) ? meta.vinHistory : undefined,
+      unitNumber: r.unit_number ? String(r.unit_number) : undefined,
+      defaultWeightCategory: String(r.default_weight_category) as Vehicle["defaultWeightCategory"],
+      isLogging: Boolean(r.is_logging),
+      isAgricultural: Boolean(r.is_agricultural),
+      status: String(r.status) as Vehicle["status"],
+    };
+  });
+}
+
+export function findVehicleByAnyVin(businessId: string, vin: string): Vehicle | undefined {
+  const norm = vin.trim().toUpperCase();
+  if (!norm) return undefined;
+  const bizVehicles = listVehicles(businessId);
+  return (
+    bizVehicles.find((v) => v.vin.toUpperCase() === norm) ||
+    bizVehicles.find((v) => v.originalVin?.toUpperCase() === norm) ||
+    bizVehicles.find((v) =>
+      v.vinHistory?.some(
+        (h) => h.previousVin.toUpperCase() === norm || h.newVin.toUpperCase() === norm,
+      ),
+    )
+  );
 }
 
 export function upsertVehicle(veh: Vehicle): Vehicle {
   const db = getDb();
+  const normVin = veh.vin.trim().toUpperCase();
+  const existing = findVehicleByAnyVin(veh.businessId, normVin);
+  const targetId = existing ? existing.id : veh.id;
+  const originalVin = veh.originalVin || existing?.originalVin;
+  const vinHistory = veh.vinHistory || existing?.vinHistory;
+  const activeVin = existing?.vinHistory?.length ? existing.vin : normVin;
+
   db.prepare(
-    `INSERT OR REPLACE INTO vehicles (id, business_id, vin, unit_number, default_weight_category, is_logging, is_agricultural, status)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT OR REPLACE INTO vehicles (id, business_id, vin, unit_number, default_weight_category, is_logging, is_agricultural, status, metadata_json)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).run(
-    veh.id,
+    targetId,
     veh.businessId,
-    veh.vin,
-    veh.unitNumber ?? null,
-    veh.defaultWeightCategory,
-    veh.isLogging ? 1 : 0,
-    veh.isAgricultural ? 1 : 0,
-    veh.status,
+    activeVin,
+    veh.unitNumber ?? existing?.unitNumber ?? null,
+    veh.defaultWeightCategory || existing?.defaultWeightCategory || "V",
+    (veh.isLogging ?? existing?.isLogging) ? 1 : 0,
+    (veh.isAgricultural ?? existing?.isAgricultural) ? 1 : 0,
+    veh.status || existing?.status || "ACTIVE",
+    JSON.stringify({
+      originalVin,
+      vinHistory,
+    }),
   );
-  return veh;
+  return {
+    ...veh,
+    id: targetId,
+    vin: activeVin,
+    originalVin,
+    vinHistory,
+  };
+}
+
+export function applyVinCorrectionToVehicle(params: {
+  businessId: string;
+  previousVin: string;
+  correctedVin: string;
+  unitNumber?: string;
+  weightCategory?: Vehicle["defaultWeightCategory"];
+  isLogging?: boolean;
+  isAgricultural?: boolean;
+  filingId: string;
+}): Vehicle {
+  const db = getDb();
+  const prevNorm = params.previousVin.trim().toUpperCase();
+  const corrNorm = params.correctedVin.trim().toUpperCase();
+
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    const bizVehicles = listVehicles(params.businessId);
+    const existing =
+      bizVehicles.find((v) => v.vin.toUpperCase() === prevNorm) ||
+      bizVehicles.find((v) => v.originalVin?.toUpperCase() === prevNorm) ||
+      bizVehicles.find((v) =>
+        v.vinHistory?.some(
+          (h) => h.previousVin.toUpperCase() === prevNorm || h.newVin.toUpperCase() === prevNorm,
+        ),
+      );
+
+    // If a duplicate record was somehow created for corrNorm, remove it before updating existing
+    if (existing) {
+      const dup = bizVehicles.find(
+        (v) => v.id !== existing.id && v.vin.toUpperCase() === corrNorm,
+      );
+      if (dup) {
+        db.prepare("DELETE FROM vehicles WHERE id = ?").run(dup.id);
+      }
+    }
+
+    const targetId = existing ? existing.id : `veh-${params.businessId}-${corrNorm}`;
+    const originalVin = existing?.originalVin || prevNorm;
+    const history = [...(existing?.vinHistory || [])];
+    const alreadyRecorded = history.some(
+      (h) => h.filingId === params.filingId && h.newVin.toUpperCase() === corrNorm,
+    );
+    if (!alreadyRecorded) {
+      history.push({
+        previousVin: prevNorm,
+        newVin: corrNorm,
+        correctedAt: new Date().toISOString(),
+        filingId: params.filingId,
+      });
+    }
+
+    const updated: Vehicle = {
+      id: targetId,
+      businessId: params.businessId,
+      vin: corrNorm,
+      originalVin,
+      vinHistory: history,
+      unitNumber: params.unitNumber ?? existing?.unitNumber,
+      defaultWeightCategory: params.weightCategory ?? existing?.defaultWeightCategory ?? "V",
+      isLogging: params.isLogging ?? existing?.isLogging ?? false,
+      isAgricultural: params.isAgricultural ?? existing?.isAgricultural ?? false,
+      status: existing?.status ?? "ACTIVE",
+    };
+
+    db.prepare(
+      `INSERT OR REPLACE INTO vehicles (id, business_id, vin, unit_number, default_weight_category, is_logging, is_agricultural, status, metadata_json)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).run(
+      updated.id,
+      updated.businessId,
+      updated.vin,
+      updated.unitNumber ?? null,
+      updated.defaultWeightCategory,
+      updated.isLogging ? 1 : 0,
+      updated.isAgricultural ? 1 : 0,
+      updated.status,
+      JSON.stringify({
+        originalVin: updated.originalVin,
+        vinHistory: updated.vinHistory,
+      }),
+    );
+
+    db.exec("COMMIT");
+    return updated;
+  } catch (err) {
+    db.exec("ROLLBACK");
+    throw err;
+  }
 }
 
 export function listFilings(businessId?: string): ReturnFiling[] {

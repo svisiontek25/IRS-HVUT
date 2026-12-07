@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getBusinessById, getFilingById, saveFiling, addAuditLog, addNotification } from "@/lib/hvut/db";
 import { TaxBanditsAdapter } from "@/lib/adapters/taxbandits-adapter";
 import { GideonTaxAdapter } from "@/lib/adapters/gideon-tax-adapter";
+import { applyAcceptedFilingVehicleUpdates } from "@/lib/hvut/filing-service";
 
 export async function POST(
   request: Request,
@@ -36,6 +37,7 @@ export async function POST(
       filing.rejectionCode = undefined;
       filing.rejectionMessage = undefined;
       changed = true;
+      applyAcceptedFilingVehicleUpdates(filing, "ADMIN", "Status Poller");
 
       const business = getBusinessById(filing.businessId);
       if (business) {

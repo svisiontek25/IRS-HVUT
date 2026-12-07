@@ -436,7 +436,14 @@ export default function DashboardPage() {
             <tbody className="divide-y divide-[#e5e5e5]">
               {bizVehicles.map((v) => (
                 <tr key={v.id}>
-                  <td className="px-3 py-2 font-mono font-bold text-[#222]">{v.vin}</td>
+                  <td className="px-3 py-2 font-mono font-bold text-[#222]">
+                    <div>{v.vin}</div>
+                    {v.originalVin && v.originalVin !== v.vin && (
+                      <div className="text-[10px] font-normal text-[#64748b]">
+                        Orig: {v.originalVin}
+                      </div>
+                    )}
+                  </td>
                   <td className="px-3 py-2 text-[#555]">{v.unitNumber || "—"}</td>
                   <td className="px-3 py-2 font-semibold">Category {v.defaultWeightCategory}</td>
                   <td className="px-3 py-2 text-[#555]">

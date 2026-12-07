@@ -14,6 +14,7 @@ import {
 import {
   addAuditLog,
   addNotification,
+  applyVinCorrectionToVehicle,
   getAcceptedVinsForBusinessTaxYear,
   getBusinessById,
   getFilingById,
@@ -25,6 +26,57 @@ import {
 import { lookupRejection } from "../adapters/rejection-codes";
 
 export const pdfGenerator = new MockWatermarkedPdfAdapter();
+
+export function applyAcceptedFilingVehicleUpdates(
+  filing: ReturnFiling,
+  actorRole: UserRole = "OWNER_OP",
+  actorName = "System",
+) {
+  if (filing.status !== "ACCEPTED") return;
+
+  if (filing.formType === "2290_ORIG") {
+    for (const line of filing.lines) {
+      if (line.lineType === "TAXABLE" || line.lineType === "SUSPENDED") {
+        upsertVehicle({
+          id: `veh-${filing.businessId}-${line.vin}`,
+          businessId: filing.businessId,
+          vin: line.vin,
+          unitNumber: line.unitNumber,
+          defaultWeightCategory: line.weightCategory,
+          isLogging: line.isLogging,
+          isAgricultural: line.isAgricultural,
+          status: "ACTIVE",
+        });
+      }
+    }
+  }
+
+  for (const line of filing.lines) {
+    if (
+      (filing.formType === "2290_VIN_CORR" || line.lineType === "VIN_CORRECTION") &&
+      line.priorVin
+    ) {
+      const updated = applyVinCorrectionToVehicle({
+        businessId: filing.businessId,
+        previousVin: line.priorVin,
+        correctedVin: line.vin,
+        unitNumber: line.unitNumber,
+        weightCategory: line.weightCategory,
+        isLogging: line.isLogging,
+        isAgricultural: line.isAgricultural,
+        filingId: filing.id,
+      });
+      addAuditLog({
+        actorRole,
+        actorName,
+        action: "VIN_CORRECTION_APPLIED",
+        entityType: "Vehicle",
+        entityId: updated.id,
+        details: `Updated active VIN from ${line.priorVin} to ${updated.vin} (Original: ${updated.originalVin}) via filing ${filing.id}.`,
+      });
+    }
+  }
+}
 
 export async function checkoutAndTransmitFiling(params: {
   filingId: string;
@@ -115,24 +167,6 @@ export async function checkoutAndTransmitFiling(params: {
     return { ok: true as const, filing };
   }
 
-  // Sync active vehicles to fleet roster on original filings
-  if (filing.formType === "2290_ORIG") {
-    for (const line of filing.lines) {
-      if (line.lineType === "TAXABLE" || line.lineType === "SUSPENDED") {
-        upsertVehicle({
-          id: `veh-${business.id}-${line.vin}`,
-          businessId: business.id,
-          vin: line.vin,
-          unitNumber: line.unitNumber,
-          defaultWeightCategory: line.weightCategory,
-          isLogging: line.isLogging,
-          isAgricultural: line.isAgricultural,
-          status: "ACTIVE",
-        });
-      }
-    }
-  }
-
   // 2. Transmit to IRS Gateway (Gideon Tax -> TaxBandits -> MeF Simulator)
   const config = getSimulatorConfig();
   const gideon = new GideonTaxAdapter();
@@ -157,6 +191,7 @@ export async function checkoutAndTransmitFiling(params: {
   filing.rejectionMessage = result.rejectionMessage;
   if (result.status === "ACCEPTED") {
     filing.acceptedAt = new Date().toISOString();
+    applyAcceptedFilingVehicleUpdates(filing, params.actorRole, params.actorName);
   }
   saveFiling(filing);
 
@@ -199,6 +234,7 @@ export function applyAdminSimulatedDecision(params: {
     filing.acceptedAt = new Date().toISOString();
     filing.rejectionCode = undefined;
     filing.rejectionMessage = undefined;
+    applyAcceptedFilingVehicleUpdates(filing, "ADMIN", params.actorName);
   } else {
     const code = params.rejectionCode || "F2290-001";
     const def = lookupRejection(code);

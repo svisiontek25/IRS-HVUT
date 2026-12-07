@@ -212,6 +212,32 @@ export class SimulatedMefAdapter implements IMefTransmitter {
       }
       seenInReturn.add(vinCheck.normalized);
 
+      if (line.lineType === "VIN_CORRECTION" && line.priorVin) {
+        const priorCheck = validateVin(line.priorVin, true);
+        if (!priorCheck.valid) {
+          return {
+            acceptedImmediately: false,
+            queued: false,
+            irsSubmissionId: submissionId,
+            generatedXml,
+            status: "EDITING_AFTER_REJECT",
+            rejectionCode: "F2290-011",
+            rejectionMessage: `Prior VIN ${line.priorVin}: ${priorCheck.errors.join(" ")}`,
+          };
+        }
+        if (priorCheck.normalized === vinCheck.normalized) {
+          return {
+            acceptedImmediately: false,
+            queued: false,
+            irsSubmissionId: submissionId,
+            generatedXml,
+            status: "EDITING_AFTER_REJECT",
+            rejectionCode: "F2290-011",
+            rejectionMessage: `Corrected VIN ${vinCheck.normalized} must differ from Previous VIN ${priorCheck.normalized}.`,
+          };
+        }
+      }
+
       if (
         filing.formType === "2290_ORIG" &&
         (line.lineType === "TAXABLE" || line.lineType === "SUSPENDED") &&

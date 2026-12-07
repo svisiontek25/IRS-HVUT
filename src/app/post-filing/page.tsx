@@ -77,6 +77,18 @@ export default function PostFilingPage() {
 
   const priorVehicleOptions = useMemo(() => {
     const seen = new Set<string>();
+    const supersededVins = new Set<string>();
+    for (const v of activeBizVehicles) {
+      if (v.originalVin && v.originalVin.toUpperCase() !== v.vin.toUpperCase()) {
+        supersededVins.add(v.originalVin.toUpperCase());
+      }
+      for (const h of v.vinHistory ?? []) {
+        if (h.previousVin.toUpperCase() !== v.vin.toUpperCase()) {
+          supersededVins.add(h.previousVin.toUpperCase());
+        }
+      }
+    }
+
     const list: {
       vin: string;
       unitNumber?: string;
@@ -84,19 +96,6 @@ export default function PostFilingPage() {
       isLogging: boolean;
       label: string;
     }[] = [];
-
-    for (const l of selectedPriorFiling?.lines || []) {
-      const vin = l.vin?.trim().toUpperCase();
-      if (!vin || seen.has(vin)) continue;
-      seen.add(vin);
-      list.push({
-        vin,
-        unitNumber: l.unitNumber,
-        weightCategory: l.weightCategory,
-        isLogging: Boolean(l.isLogging),
-        label: `${l.unitNumber ? `Unit ${l.unitNumber} — ` : ""}${vin} (${l.weightCategory})`,
-      });
-    }
 
     for (const v of activeBizVehicles) {
       const vin = v.vin.trim().toUpperCase();
@@ -108,6 +107,19 @@ export default function PostFilingPage() {
         weightCategory: v.defaultWeightCategory,
         isLogging: Boolean(v.isLogging),
         label: `${v.unitNumber ? `Unit ${v.unitNumber} — ` : ""}${vin} (${v.defaultWeightCategory}) · Fleet`,
+      });
+    }
+
+    for (const l of selectedPriorFiling?.lines || []) {
+      const vin = l.vin?.trim().toUpperCase();
+      if (!vin || seen.has(vin) || supersededVins.has(vin)) continue;
+      seen.add(vin);
+      list.push({
+        vin,
+        unitNumber: l.unitNumber,
+        weightCategory: l.weightCategory,
+        isLogging: Boolean(l.isLogging),
+        label: `${l.unitNumber ? `Unit ${l.unitNumber} — ` : ""}${vin} (${l.weightCategory})`,
       });
     }
 
@@ -135,9 +147,18 @@ export default function PostFilingPage() {
     try {
       let payload: Partial<ReturnFiling>;
       if (tab === "VIN_CORRECTION") {
-        const check = validateVin(correctedVin);
+        const priorCheck = validateVin(effectivePriorVin, true);
+        if (!priorCheck.valid) {
+          setErrorMsg("Incorrect Prior VIN: " + priorCheck.errors.join(" "));
+          return;
+        }
+        const check = validateVin(correctedVin, true);
         if (!check.valid) {
           setErrorMsg(check.errors.join(" "));
+          return;
+        }
+        if (check.normalized === priorCheck.normalized) {
+          setErrorMsg("Corrected VIN must be different from the Incorrect Prior VIN.");
           return;
         }
         payload = {

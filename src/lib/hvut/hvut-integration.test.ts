@@ -18,6 +18,8 @@ import {
   listAuditLogs,
   listNotifications,
   listVehicles,
+  findVehicleByAnyVin,
+  upsertVehicle,
 } from "./db";
 import {
   checkoutAndTransmitFiling,
@@ -402,7 +404,7 @@ test("PDF Generation & Reconciliation: Form 2290, Watermarked Schedule 1, and 22
   assert.ok(formBytes.length > 5000);
   assert.ok(sch1Bytes.length > 5000);
   assert.ok(voucherBytes.length > 5000);
-  assert.ok(formDoc.getPageCount() >= 2);
+  assert.equal(formDoc.getPageCount(), 7);
   assert.ok(sch1Doc.getPageCount() >= 1);
   assert.ok(voucherDoc.getPageCount() >= 1);
 
@@ -452,4 +454,154 @@ test("GideonTaxAdapter maps Return2290Input payload and environment URLs accurat
   assert.equal(payload.return.paymentMethod, "efw");
   assert.equal(payload.authorization.signedFormRetained, true);
   assert.equal(payload.authorization.taxpayerPin, "12345");
+});
+
+test("VIN Correction: Rejected submission does not mutate active VIN; Accepted submission updates vehicle in-place and prevents duplicates", async () => {
+  updateSimulatorConfig({ mode: "AUTO_ACCEPT", simulatedDelayMs: 0 });
+  const origVin = generateValidTestVin(202650);
+  const corrVin = generateValidTestVin(202651);
+  const badCorrVin = "INVALIDVIN1234567";
+
+  // 1. Create and accept original filing so vehicle exists in DB
+  const origFiling = makeTestFiling("FIL-VC-ORIG", origVin);
+  saveFiling(origFiling);
+  const origRes = await checkoutAndTransmitFiling({
+    filingId: origFiling.id,
+    actorRole: "OWNER_OP",
+    actorName: "Test Owner",
+    cardNumber: "4242424242424242",
+    pinSignature: "12345",
+    taxPayment: origFiling.taxPayment!,
+  });
+  assert.equal(origRes.filing.status, "ACCEPTED");
+
+  const initialVehicles = listVehicles(testBizId).filter((v) => v.vin === origVin);
+  assert.equal(initialVehicles.length, 1);
+  const vehicleId = initialVehicles[0].id;
+
+  // 2. Rejected VIN correction (invalid VIN) must NOT update active VIN
+  const badCorrFiling = makeTestFiling("FIL-VC-BAD", badCorrVin, {
+    formType: "2290_VIN_CORR",
+    totalTaxDue: 0,
+    netTaxDue: 0,
+    lines: [
+      {
+        id: "l-vc-bad",
+        filingId: "FIL-VC-BAD",
+        vin: badCorrVin,
+        priorVin: origVin,
+        weightCategory: "V",
+        isLogging: false,
+        isAgricultural: false,
+        lineType: "VIN_CORRECTION",
+        computedTax: 0,
+      },
+    ],
+  });
+  saveFiling(badCorrFiling);
+  const badRes = await checkoutAndTransmitFiling({
+    filingId: badCorrFiling.id,
+    actorRole: "OWNER_OP",
+    actorName: "Test Owner",
+    cardNumber: "4242424242424242",
+    pinSignature: "12345",
+    taxPayment: badCorrFiling.taxPayment!,
+  });
+  assert.equal(badRes.filing.status, "EDITING_AFTER_REJECT");
+  assert.equal(listVehicles(testBizId).find((v) => v.id === vehicleId)?.vin, origVin);
+
+  // 3. Rejected VIN correction (AUTO_REJECT) must NOT update active VIN
+  updateSimulatorConfig({ mode: "AUTO_REJECT", forcedRejectCode: "F2290-001", simulatedDelayMs: 0 });
+  const rejCorrFiling = makeTestFiling("FIL-VC-REJ", corrVin, {
+    formType: "2290_VIN_CORR",
+    totalTaxDue: 0,
+    netTaxDue: 0,
+    lines: [
+      {
+        id: "l-vc-rej",
+        filingId: "FIL-VC-REJ",
+        vin: corrVin,
+        priorVin: origVin,
+        weightCategory: "V",
+        isLogging: false,
+        isAgricultural: false,
+        lineType: "VIN_CORRECTION",
+        computedTax: 0,
+      },
+    ],
+  });
+  saveFiling(rejCorrFiling);
+  const rejRes = await checkoutAndTransmitFiling({
+    filingId: rejCorrFiling.id,
+    actorRole: "OWNER_OP",
+    actorName: "Test Owner",
+    cardNumber: "4242424242424242",
+    pinSignature: "12345",
+    taxPayment: rejCorrFiling.taxPayment!,
+  });
+  assert.equal(rejRes.filing.status, "EDITING_AFTER_REJECT");
+  assert.equal(listVehicles(testBizId).find((v) => v.id === vehicleId)?.vin, origVin);
+
+  // 4. Accepted VIN correction updates the same vehicle record in-place and preserves originalVin
+  updateSimulatorConfig({ mode: "AUTO_ACCEPT", simulatedDelayMs: 0 });
+  const accCorrFiling = makeTestFiling("FIL-VC-ACC", corrVin, {
+    formType: "2290_VIN_CORR",
+    totalTaxDue: 0,
+    netTaxDue: 0,
+    lines: [
+      {
+        id: "l-vc-acc",
+        filingId: "FIL-VC-ACC",
+        vin: corrVin,
+        priorVin: origVin,
+        unitNumber: "UNIT-50",
+        weightCategory: "V",
+        isLogging: false,
+        isAgricultural: false,
+        lineType: "VIN_CORRECTION",
+        computedTax: 0,
+      },
+    ],
+  });
+  saveFiling(accCorrFiling);
+  const accRes = await checkoutAndTransmitFiling({
+    filingId: accCorrFiling.id,
+    actorRole: "OWNER_OP",
+    actorName: "Test Owner",
+    cardNumber: "4242424242424242",
+    pinSignature: "12345",
+    taxPayment: accCorrFiling.taxPayment!,
+  });
+  assert.equal(accRes.filing.status, "ACCEPTED");
+
+  const matchingAfter = listVehicles(testBizId).filter(
+    (v) => v.vin === corrVin || v.vin === origVin,
+  );
+  assert.equal(matchingAfter.length, 1);
+  assert.equal(matchingAfter[0].id, vehicleId);
+  assert.equal(matchingAfter[0].vin, corrVin);
+  assert.equal(matchingAfter[0].originalVin, origVin);
+  assert.equal(matchingAfter[0].vinHistory?.length, 1);
+  assert.equal(matchingAfter[0].vinHistory?.[0].previousVin, origVin);
+  assert.equal(matchingAfter[0].vinHistory?.[0].newVin, corrVin);
+
+  // 5. Lookup by either original or corrected VIN resolves to the same corrected vehicle
+  assert.equal(findVehicleByAnyVin(testBizId, origVin)?.vin, corrVin);
+  assert.equal(findVehicleByAnyVin(testBizId, corrVin)?.id, vehicleId);
+
+  // 6. Re-upserting with original VIN does NOT revert active VIN or create a duplicate
+  upsertVehicle({
+    id: `veh-${testBizId}-${origVin}-dup`,
+    businessId: testBizId,
+    vin: origVin,
+    defaultWeightCategory: "V",
+    isLogging: false,
+    isAgricultural: false,
+    status: "ACTIVE",
+  });
+  const afterReUpsert = listVehicles(testBizId).filter(
+    (v) => v.vin === corrVin || v.vin === origVin,
+  );
+  assert.equal(afterReUpsert.length, 1);
+  assert.equal(afterReUpsert[0].vin, corrVin);
 });

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getDb, getBusinessById, saveFiling, addAuditLog, addNotification } from "@/lib/hvut/db";
+import { applyAcceptedFilingVehicleUpdates } from "@/lib/hvut/filing-service";
 import { ReturnFiling } from "@/lib/adapters/types";
 
 export async function POST(request: Request) {
@@ -85,6 +86,7 @@ export async function POST(request: Request) {
       filing.rejectionMessage = undefined;
 
       saveFiling(filing);
+      applyAcceptedFilingVehicleUpdates(filing, "ADMIN", "TaxBandits Webhook");
 
       addAuditLog({
         actorRole: "ADMIN",

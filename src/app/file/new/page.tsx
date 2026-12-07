@@ -407,6 +407,18 @@ function FileNewWizardInner() {
   const priorBusinessVehicles = useMemo(() => {
     if (!activeBusiness) return [];
     const seen = new Set<string>();
+    const supersededVins = new Set<string>();
+    for (const v of businessRoster) {
+      if (v.originalVin && v.originalVin.toUpperCase() !== v.vin.toUpperCase()) {
+        supersededVins.add(v.originalVin.toUpperCase());
+      }
+      for (const h of v.vinHistory ?? []) {
+        if (h.previousVin.toUpperCase() !== v.vin.toUpperCase()) {
+          supersededVins.add(h.previousVin.toUpperCase());
+        }
+      }
+    }
+
     const list: {
       vin: string;
       unitNumber?: string;
@@ -416,6 +428,22 @@ function FileNewWizardInner() {
       sourceLabel: string;
     }[] = [];
 
+    // 1. Authoritative active fleet vehicles first (always reflects latest corrected VIN)
+    for (const v of businessRoster) {
+      const vin = v.vin.trim().toUpperCase();
+      if (!vin || seen.has(vin)) continue;
+      seen.add(vin);
+      list.push({
+        vin,
+        unitNumber: v.unitNumber,
+        weightCategory: v.defaultWeightCategory,
+        isLogging: Boolean(v.isLogging),
+        isAgricultural: Boolean(v.isAgricultural),
+        sourceLabel: v.originalVin ? `Saved Fleet (Orig: ${v.originalVin})` : "Saved Fleet Vehicle",
+      });
+    }
+
+    // 2. Historical filed vehicles (skipping any VIN already superseded by a VIN correction)
     const statusRank = (s: string) =>
       s === "ACCEPTED" ? 0 : s === "PAID" || s === "SUBMITTED" ? 1 : 2;
     const bizFilings = [...filings]
@@ -431,7 +459,7 @@ function FileNewWizardInner() {
     for (const f of bizFilings) {
       for (const l of f.lines) {
         const vin = l.vin?.trim().toUpperCase();
-        if (!vin || seen.has(vin)) continue;
+        if (!vin || seen.has(vin) || supersededVins.has(vin)) continue;
         seen.add(vin);
         list.push({
           vin,
@@ -442,20 +470,6 @@ function FileNewWizardInner() {
           sourceLabel: `${f.taxYear} ${f.status === "ACCEPTED" ? "Filed" : f.status}`,
         });
       }
-    }
-
-    for (const v of businessRoster) {
-      const vin = v.vin.trim().toUpperCase();
-      if (!vin || seen.has(vin)) continue;
-      seen.add(vin);
-      list.push({
-        vin,
-        unitNumber: v.unitNumber,
-        weightCategory: v.defaultWeightCategory,
-        isLogging: Boolean(v.isLogging),
-        isAgricultural: Boolean(v.isAgricultural),
-        sourceLabel: "Saved Fleet Vehicle",
-      });
     }
 
     return list;
@@ -523,6 +537,10 @@ function FileNewWizardInner() {
       const priorCheck = validateVin(draftLine.priorVin || "", true);
       if (!priorCheck.valid) {
         setModalError("Please enter a valid 17-character Previous VIN.");
+        return;
+      }
+      if (priorCheck.normalized === vinCheck.normalized) {
+        setModalError("Corrected VIN must be different from the Previous VIN.");
         return;
       }
     }
@@ -612,6 +630,7 @@ function FileNewWizardInner() {
       header: true,
       skipEmptyLines: true,
       complete: (results) => {
+        const seenInCsv = new Set<string>();
         const rows = (results.data as Array<Record<string, string>>).map((row) => {
           const rawVin = (row.VIN || row.vin || "").trim().toUpperCase();
           const unit = (row.UnitNumber || row.unit || row.Unit || "").trim();
@@ -629,19 +648,46 @@ function FileNewWizardInner() {
             (row.Agricultural || row.isAgricultural || "").toUpperCase(),
           );
           const vinCheck = validateVin(rawVin, true);
+
+          // Check if imported VIN matches an existing active or previously corrected vehicle
+          const matchedExisting = vinCheck.valid
+            ? businessRoster.find(
+                (v) =>
+                  v.vin.toUpperCase() === vinCheck.normalized ||
+                  v.originalVin?.toUpperCase() === vinCheck.normalized ||
+                  v.vinHistory?.some(
+                    (h) =>
+                      h.previousVin.toUpperCase() === vinCheck.normalized ||
+                      h.newVin.toUpperCase() === vinCheck.normalized,
+                  ),
+              )
+            : undefined;
+
+          const resolvedVin = matchedExisting
+            ? matchedExisting.vin.toUpperCase()
+            : vinCheck.normalized || rawVin;
+          const isDupInCsv = seenInCsv.has(resolvedVin);
+          if (vinCheck.valid && !isDupInCsv) {
+            seenInCsv.add(resolvedVin);
+          }
+
           return {
-            vin: vinCheck.normalized || rawVin,
-            unitNumber: unit,
-            weightCategory: catValid ? rawCat : ("V" as WeightCategory),
+            vin: resolvedVin,
+            unitNumber: unit || matchedExisting?.unitNumber || "",
+            weightCategory: catValid
+              ? rawCat
+              : matchedExisting?.defaultWeightCategory || ("V" as WeightCategory),
             lineType: rawLt,
-            isLogging: isLog,
-            isAgricultural: isAg,
-            valid: vinCheck.valid && catValid,
+            isLogging: isLog || Boolean(matchedExisting?.isLogging),
+            isAgricultural: isAg || Boolean(matchedExisting?.isAgricultural),
+            valid: vinCheck.valid && catValid && !isDupInCsv,
             error: !vinCheck.valid
               ? vinCheck.errors[0]
               : !catValid
                 ? `Invalid weight category ${rawCat}`
-                : undefined,
+                : isDupInCsv
+                  ? `Duplicate of ${resolvedVin} in file`
+                  : undefined,
             computedTax:
               rawLt === "SUSPENDED"
                 ? 0
@@ -655,7 +701,13 @@ function FileNewWizardInner() {
 
   function handleCommitBulkPreview() {
     const existingVins = new Set(lines.map((l) => l.vin.toUpperCase()));
-    const validRows = bulkPreview.filter((r) => r.valid && !existingVins.has(r.vin.toUpperCase()));
+    const validRows = bulkPreview.filter((r) => {
+      if (!r.valid) return false;
+      const upper = r.vin.toUpperCase();
+      if (existingVins.has(upper)) return false;
+      existingVins.add(upper);
+      return true;
+    });
     const appended: FilingVehicleLine[] = validRows.map((r, i) => ({
       id: `line-csv-${Date.now()}-${i}`,
       filingId: editingId || "NEW",
