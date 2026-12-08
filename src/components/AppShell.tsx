@@ -158,7 +158,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               Tax Year 2026–2027
             </span>
             <span className="hidden sm:inline text-slate-400">
-              DEMO MODE – SIMULATED IRS PROCESSING
+              Electronic Schedule 1 Gateway
             </span>
           </div>
         </div>
@@ -384,10 +384,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-semibold tracking-wide text-white">IRS-HVUT FORM 2290 WORKSPACE</span>
-            <span className="text-slate-500">·</span>
-            <span className="text-[11px] text-amber-300 font-medium">
-              DEMO MODE – SIMULATED IRS PROCESSING – NOT AN ACTUAL IRS SUBMISSION
-            </span>
           </div>
           <div className="flex items-center gap-4">
             {isAuthenticated && (

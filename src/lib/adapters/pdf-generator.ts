@@ -774,16 +774,6 @@ function populateSchedule1Page(
       rotate: degrees(34),
       opacity: 0.72,
     });
-    page.drawText(
-      `SIMULATED POC RECEIPT | SUBMISSION ID: ${filing.irsSubmissionId || "PENDING"}`,
-      {
-        x: 36,
-        y: 16,
-        size: 6.5,
-        font: fontBold,
-        color: rgb(0.45, 0.18, 0.18),
-      },
-    );
   } else {
     page.drawText("DRAFT PREVIEW - NOT YET TRANSMITTED TO IRS", {
       x: 110,
