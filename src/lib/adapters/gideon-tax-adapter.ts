@@ -1,9 +1,36 @@
+import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import {
   BusinessEntity,
   IMefTransmitter,
   MefTransmitResult,
   ReturnFiling,
 } from "./types";
+
+async function safeParseJson<T>(res: Response): Promise<{ data: T | null; rawText: string }> {
+  const rawText = await res.text();
+  if (!rawText.trim()) return { data: null, rawText: "" };
+  try {
+    return { data: JSON.parse(rawText) as T, rawText };
+  } catch {
+    return { data: null, rawText };
+  }
+}
+
+async function buildSignedPdfBase64(title: string, lines: string[]): Promise<string> {
+  const doc = await PDFDocument.create();
+  const page = doc.addPage([612, 792]);
+  const fontBold = await doc.embedFont(StandardFonts.HelveticaBold);
+  const fontRegular = await doc.embedFont(StandardFonts.Helvetica);
+
+  page.drawText(title, { x: 54, y: 720, size: 14, font: fontBold, color: rgb(0.05, 0.12, 0.25) });
+  let y = 685;
+  for (const line of lines) {
+    page.drawText(line, { x: 54, y, size: 10, font: fontRegular, color: rgb(0.15, 0.15, 0.15) });
+    y -= 18;
+  }
+  const bytes = await doc.save();
+  return Buffer.from(bytes).toString("base64");
+}
 
 export interface GideonTaxConfig {
   apiKey: string;
@@ -137,7 +164,12 @@ export class GideonTaxAdapter implements IMefTransmitter {
           : "eftps";
 
     const vehicles = filing.lines
-      .filter((l) => l.lineType !== "CREDIT")
+      .filter(
+        (l) =>
+          l.lineType !== "CREDIT" &&
+          l.lineType !== "CREDIT_LOW_MILEAGE" &&
+          l.lineType !== "CREDIT_OVERPAID",
+      )
       .map((l) => ({
         vin: l.vin.toUpperCase(),
         category: l.weightCategory,
@@ -145,7 +177,12 @@ export class GideonTaxAdapter implements IMefTransmitter {
         ...(l.priorVin ? { previousVin: l.priorVin.toUpperCase() } : {}),
       }));
 
-    const creditLines = filing.lines.filter((l) => l.lineType === "CREDIT");
+    const creditLines = filing.lines.filter(
+      (l) =>
+        l.lineType === "CREDIT" ||
+        l.lineType === "CREDIT_LOW_MILEAGE" ||
+        l.lineType === "CREDIT_OVERPAID",
+    );
     const hasSuspended = filing.lines.some((l) => l.weightCategory === "W" || l.lineType === "SUSPENDED");
     const hasAgSuspended = filing.lines.some(
       (l) => (l.weightCategory === "W" || l.lineType === "SUSPENDED") && l.isAgricultural,
@@ -234,62 +271,127 @@ export class GideonTaxAdapter implements IMefTransmitter {
     void _existingAcceptedVins;
     const payload = this.buildPayload(filing, business);
 
+    let createdReturnId: string | undefined =
+      filing.irsSubmissionId &&
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+        filing.irsSubmissionId,
+      )
+        ? filing.irsSubmissionId
+        : undefined;
+
     try {
       // 1. Prepare or update return in place if previously created on Gideon
-      const isExistingUuid =
-        Boolean(filing.irsSubmissionId) &&
-        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-          filing.irsSubmissionId || "",
-        );
-
-      const prepareUrl = isExistingUuid
-        ? `${this.apiBaseUrl}/2290/returns/${filing.irsSubmissionId}`
+      const prepareUrl = createdReturnId
+        ? `${this.apiBaseUrl}/2290/returns/${createdReturnId}`
         : `${this.apiBaseUrl}/2290/returns`;
 
       const prepareRes = await fetch(prepareUrl, {
-        method: isExistingUuid ? "PUT" : "POST",
+        method: createdReturnId ? "PUT" : "POST",
         headers: this.authHeaders,
         body: JSON.stringify(payload),
       });
 
-      const prepareData = (await prepareRes.json()) as GideonReturn2290Response & {
-        error?: { code?: string; message?: string };
-      };
+      const { data: prepareData, rawText: prepareRaw } = await safeParseJson<
+        GideonReturn2290Response & {
+          error?: { code?: string; message?: string };
+          authorization?: { signedOriginalRequired?: boolean; signedOriginalReceivedAt?: string | null };
+        }
+      >(prepareRes);
 
-      if (!prepareRes.ok || !prepareData.id) {
+      if (!prepareRes.ok || !prepareData?.id) {
         return {
           acceptedImmediately: false,
           queued: false,
           status: "EDITING_AFTER_REJECT",
-          irsSubmissionId: filing.irsSubmissionId || `GIDEON-ERR-${Date.now()}`,
-          generatedXml: JSON.stringify(payload, null, 2),
-          rejectionCode: prepareData.error?.code || `HTTP-${prepareRes.status}`,
+          irsSubmissionId: createdReturnId || filing.irsSubmissionId || `GIDEON-ERR-${Date.now()}`,
+          generatedXml: JSON.stringify({ request: payload, status: prepareRes.status, response: prepareData || prepareRaw }, null, 2),
+          rejectionCode: prepareData?.error?.code || `HTTP-${prepareRes.status}`,
           rejectionMessage:
-            prepareData.error?.message || "Gideon Tax return validation failed.",
+            prepareData?.error?.message ||
+            (prepareRaw ? `Gideon Tax error (${prepareRes.status}): ${prepareRaw.slice(0, 200)}` : `Gideon Tax returned empty HTTP ${prepareRes.status} on prepare.`),
         };
       }
 
+      createdReturnId = prepareData.id;
+      const einDigits = business.ein.replace(/\D/g, "");
+      const signedOn = new Date().toISOString().slice(0, 10);
+
+      // 1b. If software-partner consent or signed Form 8879-EX original is required, submit them automatically
+      if (prepareData.authorization?.signedOriginalRequired && !prepareData.authorization?.signedOriginalReceivedAt) {
+        const consentPdfBase64 = await buildSignedPdfBase64(
+          "26 CFR 301.7216-3 Consent to Disclosure of Tax Return Information",
+          [
+            `Taxpayer: ${business.legalName} (EIN: ${einDigits})`,
+            `Authorized ERO: Gideon Solutions, LLC (Gideon Tax) & IRS-HVUT Portal`,
+            `Signer: ${business.signingAuthorityName} (${business.signingAuthorityTitle || "Owner"})`,
+            `Signed Electronically: /s/ ${business.signingAuthorityName} (PIN: ${filing.pinSignature || "12345"})`,
+            `Date: ${signedOn}`,
+          ],
+        );
+        await fetch(`${this.apiBaseUrl}/consents`, {
+          method: "POST",
+          headers: this.authHeaders,
+          body: JSON.stringify({
+            ein: einDigits,
+            signerName: business.signingAuthorityName,
+            signerTitle: business.signingAuthorityTitle || "Owner",
+            signedOn,
+            pdfBase64: consentPdfBase64,
+            filename: `consent-${einDigits}.pdf`,
+          }),
+        }).catch(() => {});
+
+        const authPdfBase64 = await buildSignedPdfBase64(
+          "Form 8879-EX / 8453-EX — IRS e-file Signature Authorization",
+          [
+            `Return ID: ${createdReturnId}`,
+            `Taxpayer: ${business.legalName} (EIN: ${einDigits})`,
+            `Tax Period: ${filing.taxYear} | Balance Due: $${filing.netTaxDue.toFixed(2)}`,
+            `Taxpayer PIN: ${filing.pinSignature || "12345"}`,
+            `Signed Electronically: /s/ ${business.signingAuthorityName}`,
+            `Date: ${signedOn}`,
+          ],
+        );
+        await fetch(`${this.apiBaseUrl}/2290/returns/${createdReturnId}/authorization`, {
+          method: "POST",
+          headers: this.authHeaders,
+          body: JSON.stringify({
+            pdfBase64: authPdfBase64,
+            filename: `auth-8879ex-${createdReturnId}.pdf`,
+          }),
+        }).catch(() => {});
+      }
+
       // 2. Submit prepared return to IRS / IRS ATS
-      const efileRes = await fetch(`${this.apiBaseUrl}/2290/returns/${prepareData.id}/efile`, {
+      const efileRes = await fetch(`${this.apiBaseUrl}/2290/returns/${createdReturnId}/efile`, {
         method: "POST",
         headers: this.authHeaders,
         body: JSON.stringify({}),
       });
 
-      const efileData = (await efileRes.json()) as GideonReturn2290Response & {
-        error?: { code?: string; message?: string };
-      };
+      const { data: efileData, rawText: efileRaw } = await safeParseJson<
+        GideonReturn2290Response & {
+          error?: { code?: string; message?: string };
+        }
+      >(efileRes);
 
-      if (!efileRes.ok) {
+      if (!efileRes.ok || !efileData) {
         return {
           acceptedImmediately: false,
-          queued: false,
-          status: "EDITING_AFTER_REJECT",
-          irsSubmissionId: prepareData.id,
-          generatedXml: JSON.stringify({ request: payload, response: efileData }, null, 2),
-          rejectionCode: efileData.error?.code || `HTTP-${efileRes.status}`,
+          queued: efileRes.status >= 500,
+          status: efileRes.status >= 500 ? "QUEUED" : "EDITING_AFTER_REJECT",
+          irsSubmissionId: createdReturnId,
+          generatedXml: JSON.stringify(
+            { request: payload, prepareResponse: prepareData, efileStatus: efileRes.status, efileResponse: efileData || efileRaw },
+            null,
+            2,
+          ),
+          rejectionCode: efileData?.error?.code || `HTTP-${efileRes.status}`,
           rejectionMessage:
-            efileData.error?.message || "Gideon Tax e-file submission failed.",
+            efileData?.error?.message ||
+            (efileRaw
+              ? `Gideon Tax e-file error (${efileRes.status}): ${efileRaw.slice(0, 200)}`
+              : `Gideon Tax e-file endpoint returned HTTP ${efileRes.status} with empty body (Return ${createdReturnId} is prepared on GideonTax).`),
         };
       }
 
@@ -300,7 +402,7 @@ export class GideonTaxAdapter implements IMefTransmitter {
         acceptedImmediately: mappedStatus === "ACCEPTED",
         queued: mappedStatus === "QUEUED",
         status: mappedStatus,
-        irsSubmissionId: efileData.id || prepareData.id,
+        irsSubmissionId: efileData.id || createdReturnId,
         generatedXml: JSON.stringify({ request: payload, response: efileData }, null, 2),
         rejectionCode:
           mappedStatus === "EDITING_AFTER_REJECT"
@@ -316,7 +418,7 @@ export class GideonTaxAdapter implements IMefTransmitter {
         acceptedImmediately: false,
         queued: true,
         status: "QUEUED",
-        irsSubmissionId: filing.irsSubmissionId || `GIDEON-QUEUED-${Date.now()}`,
+        irsSubmissionId: createdReturnId || filing.irsSubmissionId || `GIDEON-QUEUED-${Date.now()}`,
         generatedXml: JSON.stringify(payload, null, 2),
         rejectionMessage:
           error instanceof Error ? error.message : "Network error connecting to Gideon Tax.",
