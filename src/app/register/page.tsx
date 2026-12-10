@@ -75,7 +75,7 @@ export default function RegisterPage() {
         {/* Left Column: Registration Form */}
         <div className="lg:col-span-7 p-6 sm:p-8 space-y-5">
           <div className="space-y-1.5">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-[11px] font-bold uppercase tracking-wider text-[#1e40af]">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-[11px] font-bold uppercase tracking-wider text-[#d97706]">
               <ShieldCheck className="w-3.5 h-3.5" /> Free Account Registration
             </span>
             <h1 className="text-2xl sm:text-[26px] font-bold tracking-tight text-slate-900">
@@ -96,7 +96,7 @@ export default function RegisterPage() {
                     "Terms of Service: IRS-HVUT (2290 tax filings) Simulator is a local E-file IRS Form 2290 workflow emulator."
                   )
                 }
-                className="text-[#1e40af] font-semibold hover:underline cursor-pointer"
+                className="text-[#d97706] font-semibold hover:underline cursor-pointer"
               >
                 Terms of Service
               </button>{" "}
@@ -108,7 +108,7 @@ export default function RegisterPage() {
                     "Privacy Policy: All EIN, VIN, and Form 2290 records stay strictly inside your local SQLite database."
                   )
                 }
-                className="text-[#1e40af] font-semibold hover:underline cursor-pointer"
+                className="text-[#d97706] font-semibold hover:underline cursor-pointer"
               >
                 Privacy Policy
               </button>
@@ -116,7 +116,7 @@ export default function RegisterPage() {
             </p>
             <p>
               Already have an account?{" "}
-              <Link href="/login" className="text-[#1e40af] font-bold hover:underline">
+              <Link href="/login" className="text-[#d97706] font-bold hover:underline">
                 Sign In Here -&gt;
               </Link>
             </p>
@@ -149,7 +149,7 @@ export default function RegisterPage() {
                     placeholder="First Name"
                     value={firstName}
                     onChange={(e) => setFirstName(e.target.value)}
-                    className="w-full bg-white border border-slate-300 rounded-md pl-9 pr-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#1e40af] focus:ring-2 focus:ring-indigo-500/20 transition"
+                    className="w-full bg-white border border-slate-300 rounded-md pl-9 pr-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#d97706] focus:ring-2 focus:ring-indigo-500/20 transition"
                   />
                 </div>
               </label>
@@ -165,7 +165,7 @@ export default function RegisterPage() {
                     placeholder="Last Name"
                     value={lastName}
                     onChange={(e) => setLastName(e.target.value)}
-                    className="w-full bg-white border border-slate-300 rounded-md pl-9 pr-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#1e40af] focus:ring-2 focus:ring-indigo-500/20 transition"
+                    className="w-full bg-white border border-slate-300 rounded-md pl-9 pr-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#d97706] focus:ring-2 focus:ring-indigo-500/20 transition"
                   />
                 </div>
               </label>
@@ -185,7 +185,7 @@ export default function RegisterPage() {
                     placeholder="dispatch@fleet.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full bg-white border border-slate-300 rounded-md pl-9 pr-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#1e40af] focus:ring-2 focus:ring-indigo-500/20 transition"
+                    className="w-full bg-white border border-slate-300 rounded-md pl-9 pr-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#d97706] focus:ring-2 focus:ring-indigo-500/20 transition"
                   />
                 </div>
               </label>
@@ -202,7 +202,7 @@ export default function RegisterPage() {
                     placeholder="(555) 234-5678"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    className="w-full bg-white border border-slate-300 rounded-md pl-9 pr-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#1e40af] focus:ring-2 focus:ring-indigo-500/20 transition"
+                    className="w-full bg-white border border-slate-300 rounded-md pl-9 pr-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#d97706] focus:ring-2 focus:ring-indigo-500/20 transition"
                   />
                 </div>
               </label>
@@ -215,7 +215,7 @@ export default function RegisterPage() {
                 <button
                   type="button"
                   onClick={() => setShowPasswords((prev) => !prev)}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-[#1e40af] hover:underline cursor-pointer"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-[#d97706] hover:underline cursor-pointer"
                 >
                   {showPasswords ? (
                     <>
@@ -243,7 +243,7 @@ export default function RegisterPage() {
                       placeholder="Min 6 characters"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      className="w-full bg-white border border-slate-300 rounded-md pl-9 pr-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#1e40af] focus:ring-2 focus:ring-indigo-500/20 transition"
+                      className="w-full bg-white border border-slate-300 rounded-md pl-9 pr-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#d97706] focus:ring-2 focus:ring-indigo-500/20 transition"
                     />
                   </div>
                 </label>
@@ -261,7 +261,7 @@ export default function RegisterPage() {
                       placeholder="Re-enter password"
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
-                      className="w-full bg-white border border-slate-300 rounded-md pl-9 pr-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#1e40af] focus:ring-2 focus:ring-indigo-500/20 transition"
+                      className="w-full bg-white border border-slate-300 rounded-md pl-9 pr-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#d97706] focus:ring-2 focus:ring-indigo-500/20 transition"
                     />
                   </div>
                 </label>
@@ -272,7 +272,7 @@ export default function RegisterPage() {
                 <div className="flex flex-wrap items-center gap-3 text-xs pt-1">
                   <span
                     className={`inline-flex items-center gap-1 font-medium ${
-                      hasMinLength ? "text-[#1e40af]" : "text-slate-500"
+                      hasMinLength ? "text-[#d97706]" : "text-slate-500"
                     }`}
                   >
                     <CheckCircle2 className="w-3.5 h-3.5" /> 6+ characters
@@ -280,7 +280,7 @@ export default function RegisterPage() {
                   {confirmPassword.length > 0 && (
                     <span
                       className={`inline-flex items-center gap-1 font-medium ${
-                        passwordsMatch ? "text-[#1e40af]" : "text-rose-600"
+                        passwordsMatch ? "text-[#d97706]" : "text-rose-600"
                       }`}
                     >
                       {passwordsMatch ? (
@@ -302,7 +302,7 @@ export default function RegisterPage() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="flex-1 inline-flex items-center justify-center gap-2 bg-[#1e40af] hover:bg-[#1e3a8a] text-white font-semibold py-2.5 px-5 rounded-md text-sm shadow-xs cursor-pointer disabled:opacity-60 transition"
+                className="flex-1 inline-flex items-center justify-center gap-2 bg-[#d97706] hover:bg-[#b45309] text-white font-semibold py-2.5 px-5 rounded-md text-sm shadow-xs cursor-pointer disabled:opacity-60 transition"
               >
                 {submitting ? "Creating Account..." : "Create Account & Continue"}
                 {!submitting && <ArrowRight className="w-4 h-4" />}
@@ -318,7 +318,7 @@ export default function RegisterPage() {
         </div>
 
         {/* Right Column: Onboarding Roadmap & Security Panel */}
-        <div className="lg:col-span-5 bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#1e40af] text-white p-6 sm:p-8 flex flex-col justify-between gap-8">
+        <div className="lg:col-span-5 bg-[#18181b]  text-white p-6 sm:p-8 flex flex-col justify-between gap-8">
           <div className="space-y-6">
             <div className="space-y-2">
               <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-400/15 border border-amber-300/30 text-amber-300 text-[11px] font-bold uppercase tracking-wider">

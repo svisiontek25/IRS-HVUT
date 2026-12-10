@@ -35,6 +35,7 @@ import {
 } from "lucide-react";
 import { IrsHvutLogo } from "@/components/AppShell";
 import { buildPdfHref, usePoc } from "@/components/PocProvider";
+import { decodeVinNhtsa, decodeVinsBatch, DecodedVinInfo } from "@/lib/hvut/vin-decoder";
 import {
   FilingVehicleLine,
   FormType,
@@ -89,22 +90,22 @@ type IllustrationKind =
 
 function CardIllustration({ kind }: { kind: IllustrationKind }) {
   const palette: Record<IllustrationKind, { bg: string; stroke: string; badge: string }> = {
-    "2290_ORIG": { bg: "from-blue-50 to-indigo-100", stroke: "#1e3a8a", badge: "2290" },
-    "2290_AMEND": { bg: "from-sky-50 to-blue-100", stroke: "#0369a1", badge: "AMD" },
-    "2290_VIN_CORR": { bg: "from-rose-50 to-pink-100", stroke: "#be123c", badge: "VIN" },
-    "8849_SCH6": { bg: "from-amber-50 to-orange-100", stroke: "#b45309", badge: "8849" },
-    TAXABLE: { bg: "from-emerald-50 to-teal-100", stroke: "#047857", badge: "TAX" },
-    SUSPENDED: { bg: "from-slate-100 to-slate-200", stroke: "#334155", badge: "CAT W" },
-    CREDIT_SOLD: { bg: "from-indigo-50 to-blue-100", stroke: "#1e40af", badge: "CR" },
-    CREDIT_LOW: { bg: "from-amber-50 to-yellow-100", stroke: "#b45309", badge: "5K" },
-    PRIOR_SUSP: { bg: "from-rose-50 to-orange-100", stroke: "#b91c1c", badge: "PY" },
-    WEIGHT_INCREASE: { bg: "from-blue-50 to-indigo-100", stroke: "#1e3a8a", badge: "+WT" },
-    MILEAGE_EXCEEDED: { bg: "from-rose-50 to-red-100", stroke: "#be123c", badge: ">5K" },
+    "2290_ORIG": { bg: "bg-amber-50", stroke: "#18181b", badge: "2290" },
+    "2290_AMEND": { bg: "bg-amber-50", stroke: "#b45309", badge: "AMD" },
+    "2290_VIN_CORR": { bg: "bg-rose-50", stroke: "#be123c", badge: "VIN" },
+    "8849_SCH6": { bg: "bg-amber-50", stroke: "#b45309", badge: "8849" },
+    TAXABLE: { bg: "bg-emerald-50", stroke: "#047857", badge: "TAX" },
+    SUSPENDED: { bg: "bg-stone-100", stroke: "#3f3f46", badge: "CAT W" },
+    CREDIT_SOLD: { bg: "bg-amber-50", stroke: "#b45309", badge: "CR" },
+    CREDIT_LOW: { bg: "bg-amber-50", stroke: "#b45309", badge: "5K" },
+    PRIOR_SUSP: { bg: "bg-rose-50", stroke: "#b91c1c", badge: "PY" },
+    WEIGHT_INCREASE: { bg: "bg-stone-100", stroke: "#18181b", badge: "+WT" },
+    MILEAGE_EXCEEDED: { bg: "bg-rose-50", stroke: "#be123c", badge: ">5K" },
   };
   const cfg = palette[kind];
   return (
     <div
-      className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${cfg.bg} border border-white shadow-xs flex items-center justify-center shrink-0 mx-auto`}
+      className={`w-14 h-14 rounded-2xl ${cfg.bg} border border-zinc-200 shadow-xs flex items-center justify-center shrink-0 mx-auto`}
     >
       <svg viewBox="0 0 40 40" className="w-9 h-9" aria-hidden="true">
         <rect x="6" y="7" width="28" height="26" rx="5" fill="#ffffff" stroke={cfg.stroke} strokeWidth="2" />
@@ -253,6 +254,8 @@ function FileNewWizardInner() {
     makeDefaultLine("NEW", "TAXABLE", 7),
   );
   const [modalError, setModalError] = useState<string | null>(null);
+  const [decodedModalVin, setDecodedModalVin] = useState<DecodedVinInfo | null>(null);
+  const [decodingModalVin, setDecodingModalVin] = useState(false);
 
   const [showImportModal, setShowImportModal] = useState(false);
   const [selectedRosterIds, setSelectedRosterIds] = useState<string[]>([]);
@@ -270,6 +273,7 @@ function FileNewWizardInner() {
       valid: boolean;
       error?: string;
       computedTax: number;
+      nhtsaSummary?: string;
     }>
   >([]);
 
@@ -746,6 +750,19 @@ function FileNewWizardInner() {
           };
         });
         setBulkPreview(rows);
+        const validVins = rows.filter((r) => r.valid).map((r) => r.vin);
+        if (validVins.length > 0) {
+          void decodeVinsBatch(validVins).then((decodedMap) => {
+            setBulkPreview((prev) =>
+              prev.map((row) => {
+                const info = decodedMap[row.vin.toUpperCase()];
+                if (!info) return row;
+                const summary = [info.year, info.make, info.model].filter(Boolean).join(" ");
+                return summary ? { ...row, nhtsaSummary: summary } : row;
+              }),
+            );
+          });
+        }
       },
     });
   }
@@ -1057,7 +1074,7 @@ function FileNewWizardInner() {
   function renderStepTitleIcon() {
     switch (step) {
       case 1:
-        return <Play className="w-5 h-5 fill-[#1e40af]" />;
+        return <Play className="w-5 h-5 fill-[#d97706]" />;
       case 2:
       case 3:
         return <Truck className="w-6 h-6" />;
@@ -1164,27 +1181,27 @@ function FileNewWizardInner() {
       {/* Breadcrumb Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
         <div className="flex items-center gap-2">
-          <Link href="/dashboard" className="text-[#0b1f3a] font-semibold hover:underline inline-flex items-center gap-1">
+          <Link href="/dashboard" className="text-[#18181b] font-semibold hover:underline inline-flex items-center gap-1">
             <Home className="w-3.5 h-3.5" /> Dashboard
           </Link>
           <span>/</span>
           <span className="text-slate-700 font-medium">{WIZARD_STEPS[step - 1]?.label}</span>
         </div>
         {displayReturnId && (
-          <span className="px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 font-mono font-bold text-[#0b1f3a] text-[11px]">
+          <span className="px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 font-mono font-bold text-[#18181b] text-[11px]">
             Return ID: {displayReturnId}
           </span>
         )}
       </div>
 
-      {/* Navy Gradient Step Banner */}
-      <div className="rounded-2xl bg-gradient-to-br from-[#0b1f3a] via-[#132d52] to-[#1e3a8a] text-white p-5 sm:p-6 shadow-md flex flex-wrap items-center justify-between gap-4">
+      {/* Solid #18181b Step Banner */}
+      <div className="rounded-2xl bg-[#18181b] text-white p-5 sm:p-6 shadow-md border border-zinc-800 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center text-emerald-400">
+          <div className="w-11 h-11 rounded-2xl bg-[#27272a] border border-amber-400/30 flex items-center justify-center text-amber-400">
             {renderStepTitleIcon()}
           </div>
           <div>
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-emerald-300">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-amber-300">
               Step {step} of 8 · {WIZARD_STEPS[step - 1]?.label}
             </div>
             <h1 className="text-lg sm:text-xl font-bold tracking-tight text-white">
@@ -1193,8 +1210,8 @@ function FileNewWizardInner() {
           </div>
         </div>
         {activeBusiness && (
-          <div className="px-3.5 py-2 rounded-xl bg-white/10 border border-white/15 text-xs font-semibold text-slate-100">
-            {activeBusiness.legalName.toUpperCase()} <span className="font-mono text-emerald-300">({activeBusiness.ein})</span>
+          <div className="px-3.5 py-2 rounded-xl bg-[#27272a] border border-zinc-700 text-xs font-semibold text-zinc-100">
+            {activeBusiness.legalName.toUpperCase()} <span className="font-mono text-amber-300">({activeBusiness.ein})</span>
           </div>
         )}
       </div>
@@ -1226,7 +1243,7 @@ function FileNewWizardInner() {
                   onClick={() => canClick && setStep(st.id)}
                   className={`flex-1 py-2 px-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 transition border ${
                     isCurrent
-                      ? "bg-[#0b1f3a] border-[#0b1f3a] text-white font-bold shadow-xs cursor-pointer"
+                      ? "bg-[#18181b] border-[#18181b] text-white font-bold shadow-xs cursor-pointer"
                       : isDone
                         ? "bg-emerald-50 border-emerald-200 text-emerald-800 font-semibold hover:bg-emerald-100 cursor-pointer"
                         : "bg-slate-50 border-slate-200 text-slate-400 font-medium cursor-not-allowed"
@@ -1261,9 +1278,9 @@ function FileNewWizardInner() {
                 <div className="flex items-center justify-between mb-1">
                   <label className="font-bold text-[#222] inline-flex items-center gap-1">
                     Select Business<span className="text-red-600">*</span>
-                    <HelpCircle className="w-3.5 h-3.5 text-[#1e40af]" />
+                    <HelpCircle className="w-3.5 h-3.5 text-[#d97706]" />
                   </label>
-                  <Link href="/businesses/new" className="text-[#1e3a8a] hover:underline font-semibold">
+                  <Link href="/businesses/new" className="text-[#b45309] hover:underline font-semibold">
                     + Add New Business
                   </Link>
                 </div>
@@ -1284,7 +1301,7 @@ function FileNewWizardInner() {
               <div>
                 <label className="block font-bold text-[#222] mb-2">
                   Select Your Tax Return to report with IRS<span className="text-red-600">*</span>{" "}
-                  <HelpCircle className="w-3.5 h-3.5 text-[#1e40af] inline" />
+                  <HelpCircle className="w-3.5 h-3.5 text-[#d97706] inline" />
                 </label>
                 <div className="grid sm:grid-cols-4 gap-3">
                   {[
@@ -1292,13 +1309,13 @@ function FileNewWizardInner() {
                       value: "2290_ORIG" as FormType,
                       title: "Form 2290 Tax",
                       desc: "Prepare your heavy vehicle taxes and report it here",
-                      color: "#1e40af",
+                      color: "#d97706",
                     },
                     {
                       value: "2290_AMEND" as FormType,
                       title: "2290 Amendment",
                       desc: "Prepare your 2290 Amendment return and report it here",
-                      color: "#0073b7",
+                      color: "#d97706",
                     },
                     {
                       value: "2290_VIN_CORR" as FormType,
@@ -1352,8 +1369,9 @@ function FileNewWizardInner() {
                   <select
                     value={taxYear}
                     onChange={(e) => setTaxYear(e.target.value)}
-                    className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white"
+                    className="w-full border border-zinc-300 rounded-xl px-3 py-2 text-sm bg-white"
                   >
+                    <option value="2027-2028">2027-2028 (Jul 2027 - Jun 2028)</option>
                     <option value="2026-2027">2026-2027 (Jul 2026 - Jun 2027)</option>
                     <option value="2025-2026">2025-2026 (Jul 2025 - Jun 2026)</option>
                     <option value="2024-2025">2024-2025 (Jul 2024 - Jun 2025)</option>
@@ -1439,7 +1457,7 @@ function FileNewWizardInner() {
             {formType === "2290_AMEND" ? (
               <div className="space-y-3">
                 <div className="text-sm font-bold text-slate-900 inline-flex items-center gap-1.5">
-                  Select Amendment <HelpCircle className="w-4 h-4 text-[#1e3a8a]" />
+                  Select Amendment <HelpCircle className="w-4 h-4 text-[#b45309]" />
                 </div>
                 <div className="grid sm:grid-cols-2 gap-5">
                   <label
@@ -1494,7 +1512,7 @@ function FileNewWizardInner() {
             ) : (
               <div className="space-y-3">
                 <div className="text-sm font-bold text-slate-900 inline-flex items-center gap-1.5">
-                  Select Reporting Vehicles <HelpCircle className="w-4 h-4 text-[#1e3a8a]" />
+                  Select Reporting Vehicles <HelpCircle className="w-4 h-4 text-[#b45309]" />
                 </div>
                 <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-4 text-center text-xs">
                   <label
@@ -1626,8 +1644,8 @@ function FileNewWizardInner() {
                   type="button"
                   onClick={() => setActiveVehicleTab(tb.id)}
                   className={`py-2.5 px-3 text-xs font-semibold rounded-xl transition cursor-pointer ${activeVehicleTab === tb.id
-                    ? "bg-[#1e40af] text-white shadow-xs ring-2 ring-[#0073b7]"
-                    : "bg-[#1d4ed8] hover:bg-[#1e40af] text-white opacity-85"
+                    ? "bg-[#d97706] text-white shadow-xs ring-2 ring-[#d97706]"
+                    : "bg-[#1d4ed8] hover:bg-[#d97706] text-white opacity-85"
                     }`}
                 >
                   {tb.label} ({tb.count})
@@ -1641,7 +1659,7 @@ function FileNewWizardInner() {
                 <div>
                   <div className="text-sm font-bold text-[#222] inline-flex items-center gap-1">
                     {vehicleTabButtons.find((t) => t.id === activeVehicleTab)?.label}
-                    <HelpCircle className="w-3.5 h-3.5 text-[#1e40af]" />
+                    <HelpCircle className="w-3.5 h-3.5 text-[#d97706]" />
                   </div>
                   <p className="text-[11px] text-[#555] mt-0.5">
                     Add your vehicles one by one or choose &quot;Bulk Upload&quot; option to upload from your CSV worksheet
@@ -1654,7 +1672,7 @@ function FileNewWizardInner() {
                     onClick={() => openAddVehicleModal(activeVehicleTab)}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-[#222] cursor-pointer"
                   >
-                    <PlusCircle className="w-4 h-4 text-[#1e40af]" /> Add Vehicles
+                    <PlusCircle className="w-4 h-4 text-[#d97706]" /> Add Vehicles
                   </button>
                   {currentTabLines.length > 0 && (
                     <button
@@ -1662,7 +1680,7 @@ function FileNewWizardInner() {
                       onClick={() =>
                         setLines((prev) => prev.filter((l) => l.lineType !== activeVehicleTab))
                       }
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#0b1f3a] hover:bg-[#132d52] text-white text-xs font-semibold cursor-pointer"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#18181b] hover:bg-[#132d52] text-white text-xs font-semibold cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" /> Delete All
                     </button>
@@ -1670,7 +1688,7 @@ function FileNewWizardInner() {
                   <button
                     type="button"
                     onClick={() => setShowImportModal(true)}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#0b1f3a] hover:bg-[#132d52] text-white text-xs font-semibold cursor-pointer"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#18181b] hover:bg-[#132d52] text-white text-xs font-semibold cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5" /> Import Vehicles ({businessRoster.length})
                   </button>
@@ -1680,7 +1698,7 @@ function FileNewWizardInner() {
                       setBulkDefaultType(activeVehicleTab);
                       setShowBulkModal(true);
                     }}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#0b1f3a] hover:bg-[#132d52] text-white text-xs font-semibold cursor-pointer"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#18181b] hover:bg-[#132d52] text-white text-xs font-semibold cursor-pointer"
                   >
                     <Upload className="w-3.5 h-3.5" /> Bulk Upload
                   </button>
@@ -1703,7 +1721,7 @@ function FileNewWizardInner() {
               {/* #34495e Table Header matching td-vehicle-information-3.png */}
               <div className="overflow-x-auto border border-slate-300 bg-white">
                 <table className="w-full text-xs text-left">
-                  <thead className="bg-[#0b1f3a] text-white font-semibold">
+                  <thead className="bg-[#18181b] text-white font-semibold">
                     <tr>
                       <th className="px-3 py-2.5 border-r border-[#4a627d]">Unit Number</th>
                       <th className="px-3 py-2.5 border-r border-[#4a627d]">VIN</th>
@@ -1782,7 +1800,7 @@ function FileNewWizardInner() {
                 <div>
                   Credits: <strong>${totalCredits.toFixed(2)}</strong>
                 </div>
-                <div className="text-sm text-[#1e40af]">
+                <div className="text-sm text-[#d97706]">
                   Balance Due: <strong>${netTaxDue.toFixed(2)}</strong>
                 </div>
               </div>
@@ -1811,8 +1829,8 @@ function FileNewWizardInner() {
 
             <div className="border border-slate-200 p-5 space-y-4 text-xs">
               <div>
-                <h3 className="text-lg font-normal text-[#1e40af] inline-flex items-center gap-1 mb-2">
-                  E-filing Method <HelpCircle className="w-3.5 h-3.5 text-[#1e40af]" />
+                <h3 className="text-lg font-normal text-[#d97706] inline-flex items-center gap-1 mb-2">
+                  E-filing Method <HelpCircle className="w-3.5 h-3.5 text-[#d97706]" />
                 </h3>
                 <div className="font-bold text-[#222] mb-2">Do you want to E-file your return?</div>
                 <div className="flex items-center gap-6">
@@ -1838,8 +1856,8 @@ function FileNewWizardInner() {
               </div>
 
               <div className="border-t border-slate-200 pt-4 space-y-2.5">
-                <h3 className="text-lg font-normal text-[#1e40af] inline-flex items-center gap-1">
-                  IRS Payment Method <HelpCircle className="w-3.5 h-3.5 text-[#1e40af]" />
+                <h3 className="text-lg font-normal text-[#d97706] inline-flex items-center gap-1">
+                  IRS Payment Method <HelpCircle className="w-3.5 h-3.5 text-[#d97706]" />
                 </h3>
 
                 {[
@@ -1872,8 +1890,8 @@ function FileNewWizardInner() {
                 ))}
 
                 {taxMethod === "EFW" && (
-                  <div className="mt-3 p-4 border border-[#1e3a8a] bg-[#f0f7fc] rounded-lg space-y-4">
-                    <div className="flex items-center gap-2 text-xs font-semibold text-[#1e3a8a]">
+                  <div className="mt-3 p-4 border border-[#b45309] bg-[#f0f7fc] rounded-lg space-y-4">
+                    <div className="flex items-center gap-2 text-xs font-semibold text-[#b45309]">
                       <ShieldCheck className="w-4 h-4" />
                       <span>Direct Electronic Funds Withdrawal (ACH Direct Debit)</span>
                     </div>
@@ -1997,7 +2015,7 @@ function FileNewWizardInner() {
                         href="https://www.eftps.gov"
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-[11px] font-bold text-[#1e3a8a] hover:underline"
+                        className="inline-flex items-center gap-1 text-[11px] font-bold text-[#b45309] hover:underline"
                       >
                         Visit EFTPS.gov <ExternalLink className="w-3 h-3" />
                       </a>
@@ -2058,7 +2076,7 @@ function FileNewWizardInner() {
             {/* Left: Select Package + 3 #4a607a Subscription Cards */}
             <div className="lg:col-span-6 space-y-4">
               <div className="text-sm text-[#333] inline-flex items-center gap-1">
-                Select Package: <HelpCircle className="w-3.5 h-3.5 text-[#1e40af]" />
+                Select Package: <HelpCircle className="w-3.5 h-3.5 text-[#d97706]" />
               </div>
 
               <div className="border border-slate-300 p-4 space-y-4 text-xs">
@@ -2077,7 +2095,7 @@ function FileNewWizardInner() {
                       }}
                     />
                     <span>Reporting Vehicles - {Math.max(1, lines.length)}</span>
-                    <span className="text-[#1e40af] font-bold">
+                    <span className="text-[#d97706] font-bold">
                       $
                       {computeServiceFeeQuote({
                         formType,
@@ -2097,7 +2115,7 @@ function FileNewWizardInner() {
                       }}
                     />
                     <span>Unlimited Vehicles - Single Return</span>
-                    <span className="text-[#1e40af] font-bold">$139.99</span>
+                    <span className="text-[#d97706] font-bold">$139.99</span>
                   </label>
 
                   <label className="flex items-center gap-2 cursor-pointer font-semibold">
@@ -2110,14 +2128,14 @@ function FileNewWizardInner() {
                       }}
                     />
                     <span>Unlimited Vehicles &amp; Unlimited Returns for a Tax Period</span>
-                    <span className="text-[#1e40af] font-bold">$199.99</span>
+                    <span className="text-[#d97706] font-bold">$199.99</span>
                   </label>
                 </div>
 
                 {/* 3 #4a607a Subscription Cards */}
                 <div className="space-y-3 pt-1">
                   <div className="border border-slate-300">
-                    <div className="bg-[#0b1f3a] text-white px-3 py-2 font-bold text-sm">
+                    <div className="bg-[#18181b] text-white px-3 py-2 font-bold text-sm">
                       Subscribe for FAX Copies of Sch-1
                     </div>
                     <div className="p-3 bg-white space-y-2">
@@ -2141,7 +2159,7 @@ function FileNewWizardInner() {
                   </div>
 
                   <div className="border border-slate-300">
-                    <div className="bg-[#0b1f3a] text-white px-3 py-2 font-bold text-sm">
+                    <div className="bg-[#18181b] text-white px-3 py-2 font-bold text-sm">
                       Subscribe for TEXT alert on your tax return status
                     </div>
                     <div className="p-3 bg-white">
@@ -2157,7 +2175,7 @@ function FileNewWizardInner() {
                   </div>
 
                   <div className="border border-slate-300">
-                    <div className="bg-[#0b1f3a] text-white px-3 py-2 font-bold text-sm">
+                    <div className="bg-[#18181b] text-white px-3 py-2 font-bold text-sm">
                       Subscribe for additional EMAIL alert to get a Sch-1 Copy
                     </div>
                     <div className="p-3 bg-white space-y-2">
@@ -2198,12 +2216,12 @@ function FileNewWizardInner() {
             {/* Right: Purchase Summary Table */}
             <div className="lg:col-span-6 space-y-4">
               <div className="text-sm text-[#333] inline-flex items-center gap-1">
-                Purchase Summary: <HelpCircle className="w-3.5 h-3.5 text-[#1e40af]" />
+                Purchase Summary: <HelpCircle className="w-3.5 h-3.5 text-[#d97706]" />
               </div>
 
               <div className="border border-slate-300">
                 <table className="w-full text-xs text-left">
-                  <thead className="bg-[#0b1f3a] text-white">
+                  <thead className="bg-[#18181b] text-white">
                     <tr>
                       <th className="px-4 py-2.5">Summary</th>
                       <th className="px-4 py-2.5 text-right">Price</th>
@@ -2224,7 +2242,7 @@ function FileNewWizardInner() {
                     </tr>
                     <tr>
                       <td className="px-4 py-2.5">Previously Paid / Discount</td>
-                      <td className="px-4 py-2.5 text-right text-[#1e40af]">
+                      <td className="px-4 py-2.5 text-right text-[#d97706]">
                         -${(quote.discountAmount + quote.previouslyPaidAmount).toFixed(2)}
                       </td>
                     </tr>
@@ -2250,7 +2268,7 @@ function FileNewWizardInner() {
             >
               <div className="lg:col-span-6 space-y-4 text-xs">
                 {/* Stripe Hosted Checkout Banner */}
-                <div className="bg-gradient-to-r from-indigo-50 to-purple-50 border border-indigo-200 rounded-lg p-4 space-y-3">
+                <div className="bg-[#18181b] from-indigo-50 to-purple-50 border border-indigo-200 rounded-lg p-4 space-y-3">
                   <div className="flex items-center justify-between">
                     <div className="font-bold text-indigo-950 text-sm flex items-center gap-1.5">
                       <CreditCard className="w-4 h-4 text-indigo-700" />
@@ -2286,10 +2304,10 @@ function FileNewWizardInner() {
                 <div className="text-sm font-bold text-slate-900">Enter your card details:</div>
 
                 {/* Live Virtual Credit Card Preview */}
-                <div className="rounded-2xl bg-gradient-to-br from-[#0b1f3a] via-[#132d52] to-[#1e3a8a] text-white p-5 shadow-md space-y-4">
+                <div className="rounded-2xl bg-[#18181b] text-white p-5 shadow-md space-y-4">
                   <div className="flex items-center justify-between">
                     {/* 2x2 Gold EMV Chip */}
-                    <div className="w-10 h-7 rounded-md bg-gradient-to-br from-amber-300 to-amber-500 grid grid-cols-2 gap-0.5 p-1">
+                    <div className="w-10 h-7 rounded-md bg-[#18181b] from-amber-300 to-amber-500 grid grid-cols-2 gap-0.5 p-1">
                       <div className="border border-amber-700/40 rounded-[1px]" />
                       <div className="border border-amber-700/40 rounded-[1px]" />
                       <div className="border border-amber-700/40 rounded-[1px]" />
@@ -2404,7 +2422,7 @@ function FileNewWizardInner() {
                   <button
                     type="submit"
                     disabled={busy}
-                    className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-[#0b1f3a] hover:bg-[#132d52] text-white font-semibold text-xs cursor-pointer disabled:opacity-50"
+                    className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-[#18181b] hover:bg-[#132d52] text-white font-semibold text-xs cursor-pointer disabled:opacity-50"
                   >
                     <CreditCard className="w-4 h-4" />
                     {busy ? "Processing..." : "Make Payment"}
@@ -2415,7 +2433,7 @@ function FileNewWizardInner() {
               {/* Right Summary Table */}
               <div className="lg:col-span-6 border border-slate-300">
                 <table className="w-full text-xs text-left">
-                  <thead className="bg-[#0b1f3a] text-white">
+                  <thead className="bg-[#18181b] text-white">
                     <tr>
                       <th className="px-4 py-2.5">Purchase Summary</th>
                       <th className="px-4 py-2.5 text-right">Price</th>
@@ -2436,7 +2454,7 @@ function FileNewWizardInner() {
                     </tr>
                     <tr>
                       <td className="px-4 py-2.5">Discount (if any)</td>
-                      <td className="px-4 py-2.5 text-right text-[#1e40af]">
+                      <td className="px-4 py-2.5 text-right text-[#d97706]">
                         -${quote.discountAmount.toFixed(2)}
                       </td>
                     </tr>
@@ -2474,7 +2492,7 @@ function FileNewWizardInner() {
               {/* Left 2 Tables */}
               <div className="lg:col-span-6 space-y-4">
                 <div className="border border-slate-300">
-                  <div className="bg-[#0b1f3a] text-white px-3.5 py-2 text-xs font-bold flex justify-between">
+                  <div className="bg-[#18181b] text-white px-3.5 py-2 text-xs font-bold flex justify-between">
                     <span>Business Information</span>
                     <button type="button" onClick={() => setStep(1)} className="cursor-pointer">
                       <Edit className="w-3.5 h-3.5" />
@@ -2514,7 +2532,7 @@ function FileNewWizardInner() {
                 </div>
 
                 <div className="border border-slate-300">
-                  <div className="bg-[#0b1f3a] text-white px-3.5 py-2 text-xs font-bold flex justify-between">
+                  <div className="bg-[#18181b] text-white px-3.5 py-2 text-xs font-bold flex justify-between">
                     <span>Filing, IRS Payment and Other Details</span>
                     <button type="button" onClick={() => setStep(4)} className="cursor-pointer">
                       <Edit className="w-3.5 h-3.5" />
@@ -2538,7 +2556,7 @@ function FileNewWizardInner() {
               {/* Right 2 Tables */}
               <div className="lg:col-span-6 space-y-4">
                 <div className="border border-slate-300">
-                  <div className="bg-[#0b1f3a] text-white px-3.5 py-2 text-xs font-bold flex justify-between">
+                  <div className="bg-[#18181b] text-white px-3.5 py-2 text-xs font-bold flex justify-between">
                     <span>Vehicle Details</span>
                     <button type="button" onClick={() => setStep(3)} className="cursor-pointer">
                       <Edit className="w-3.5 h-3.5" />
@@ -2582,7 +2600,7 @@ function FileNewWizardInner() {
                     <button
                       type="button"
                       onClick={() => setStep(3)}
-                      className="px-3.5 py-1.5 rounded-xl bg-[#0b1f3a] text-white text-xs font-semibold cursor-pointer"
+                      className="px-3.5 py-1.5 rounded-xl bg-[#18181b] text-white text-xs font-semibold cursor-pointer"
                     >
                       Verify VIN Details
                     </button>
@@ -2590,7 +2608,7 @@ function FileNewWizardInner() {
                 </div>
 
                 <div className="border border-slate-300">
-                  <div className="bg-[#0b1f3a] text-white px-3.5 py-2 text-xs font-bold">Tax Due</div>
+                  <div className="bg-[#18181b] text-white px-3.5 py-2 text-xs font-bold">Tax Due</div>
                   <table className="w-full text-xs">
                     <tbody className="divide-y divide-slate-200">
                       <tr>
@@ -2599,7 +2617,7 @@ function FileNewWizardInner() {
                       </tr>
                       <tr>
                         <td className="px-3 py-2">Credits</td>
-                        <td className="px-3 py-2 text-right text-[#1e40af]">${totalCredits.toFixed(2)}</td>
+                        <td className="px-3 py-2 text-right text-[#d97706]">${totalCredits.toFixed(2)}</td>
                       </tr>
                       <tr className="bg-[#f8f9fa] font-bold">
                         <td className="px-3 py-2">Total Tax Due</td>
@@ -2659,14 +2677,14 @@ function FileNewWizardInner() {
               {/* 3 Large Status Boxes */}
               <div className="grid sm:grid-cols-3 gap-4 max-w-2xl mx-auto">
                 <div className="border border-slate-200 p-5 bg-white space-y-2">
-                  <FileCheck2 className="w-10 h-10 mx-auto text-[#1e40af]" />
+                  <FileCheck2 className="w-10 h-10 mx-auto text-[#d97706]" />
                   <div className="text-xs font-bold text-[#222]">Tax Return Completed</div>
                 </div>
                 <div className="border border-slate-200 p-5 bg-white space-y-2">
                   {savedFiling.status === "ACCEPTED" || savedFiling.status === "TRANSMITTED_TO_IRS" ? (
-                    <CheckCircle2 className="w-10 h-10 mx-auto text-[#1e40af]" />
+                    <CheckCircle2 className="w-10 h-10 mx-auto text-[#d97706]" />
                   ) : (
-                    <Upload className="w-10 h-10 mx-auto text-[#1e3a8a]" />
+                    <Upload className="w-10 h-10 mx-auto text-[#b45309]" />
                   )}
                   <div className="text-xs font-bold text-[#222]">
                     {savedFiling.status === "PAID" ? "Yet to Submit" : "Tax Return Submitted"}
@@ -2696,7 +2714,7 @@ function FileNewWizardInner() {
               )}
 
               {(savedFiling.status === "ACCEPTED" || savedFiling.status === "TRANSMITTED_TO_IRS") && (
-                <div className="bg-[#1e40af] text-white py-2.5 px-4 max-w-xl mx-auto text-xs font-bold rounded-xl">
+                <div className="bg-[#d97706] text-white py-2.5 px-4 max-w-xl mx-auto text-xs font-bold rounded-xl">
                   Your return has been successfully submitted to IRS (Submission ID:{" "}
                   {savedFiling.irsSubmissionId})
                 </div>
@@ -2761,7 +2779,7 @@ function FileNewWizardInner() {
                 )}
                 <Link
                   href="/dashboard"
-                  className="px-4 py-2 rounded-xl bg-[#0b1f3a] text-white text-xs font-bold"
+                  className="px-4 py-2 rounded-xl bg-[#18181b] text-white text-xs font-bold"
                 >
                   Go to Dashboard
                 </Link>
@@ -2776,7 +2794,7 @@ function FileNewWizardInner() {
                   <button
                     type="button"
                     onClick={() => window.print()}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#1e3a8a] hover:underline cursor-pointer"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#b45309] hover:underline cursor-pointer"
                   >
                     <Printer className="w-3.5 h-3.5" /> Print
                   </button>
@@ -2785,7 +2803,7 @@ function FileNewWizardInner() {
                   <div className="flex flex-wrap justify-between gap-4 border-b border-slate-200 pb-4">
                     <IrsHvutLogo compact />
                     <div className="text-[#444]">
-                      <div className="font-semibold text-[#1e3a8a]">IRS-HVUT · 2290 tax filings</div>
+                      <div className="font-semibold text-[#b45309]">IRS-HVUT · 2290 tax filings</div>
                       <div>Form 2290 Electronic Filing Gateway</div>
                       <div>IRS HVUT FORM 2290 E FILE SIMULATOR</div>
                     </div>
@@ -2814,7 +2832,7 @@ function FileNewWizardInner() {
                       </div>
                       <div>
                         Plan : <strong>{savedFiling.serviceOrder.pricingTier}</strong> · Total Paid:{" "}
-                        <strong className="text-[#1e40af]">
+                        <strong className="text-[#d97706]">
                           ${savedFiling.serviceOrder.finalAmount.toFixed(2)}
                         </strong>
                       </div>
@@ -2856,7 +2874,7 @@ function FileNewWizardInner() {
             ) : (
               <Link
                 href="/dashboard"
-                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#0b1f3a] hover:bg-[#132d52] text-white text-xs font-bold shadow-xs transition"
+                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#18181b] hover:bg-[#132d52] text-white text-xs font-bold shadow-xs transition"
               >
                 Done — Return to Dashboard
               </Link>
@@ -2865,11 +2883,11 @@ function FileNewWizardInner() {
         )}
       </div>
 
-      {/* MODAL: ADD / EDIT VEHICLE (#1e40af Green Header matching td-vehicle-information-2.png & vin-add.png) */}
+      {/* MODAL: ADD / EDIT VEHICLE (#d97706 Green Header matching td-vehicle-information-2.png & vin-add.png) */}
       {showAddModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
           <div className="bg-white rounded-xl shadow-2xl max-w-xl w-full max-h-[90vh] overflow-y-auto">
-            <div className="bg-[#1e40af] text-white px-5 py-3 flex items-center justify-between">
+            <div className="bg-[#d97706] text-white px-5 py-3 flex items-center justify-between">
               <h3 className="font-bold text-sm">
                 {draftLine.lineType === "VIN_CORRECTION"
                   ? "Vin Correction"
@@ -2970,7 +2988,7 @@ function FileNewWizardInner() {
                     <label className="block space-y-1">
                       <span className="font-bold text-[#222] text-xs flex items-center justify-between">
                         <span>Fetched Previous Vehicle (Filed Return / Fleet Roster)</span>
-                        <span className="text-[11px] font-normal text-[#1e3a8a]">
+                        <span className="text-[11px] font-normal text-[#b45309]">
                           {priorBusinessVehicles.length} vehicle(s) available
                         </span>
                       </span>
@@ -3028,32 +3046,60 @@ function FileNewWizardInner() {
 
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <span className="font-bold text-[#222]">
+                  <span className="font-bold text-zinc-900">
                     {draftLine.lineType === "VIN_CORRECTION" ? "Correct VIN" : "VIN"}
                     <span className="text-red-600">*</span>
                   </span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setDraftLine((d) => ({
-                        ...d,
-                        vin: generateValidTestVin(Math.floor(Math.random() * 500)),
-                      }))
-                    }
-                    className="inline-flex items-center gap-1 text-[11px] font-bold text-[#1e3a8a] hover:underline cursor-pointer"
-                  >
-                    <Sparkles className="w-3 h-3" /> Auto-Gen Valid VIN
-                  </button>
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      disabled={decodingModalVin || (draftLine.vin || "").trim().length !== 17}
+                      onClick={async () => {
+                        setDecodingModalVin(true);
+                        try {
+                          const info = await decodeVinNhtsa(draftLine.vin || "");
+                          setDecodedModalVin(info);
+                        } finally {
+                          setDecodingModalVin(false);
+                        }
+                      }}
+                      className="inline-flex items-center gap-1 text-[11px] font-bold text-[#b45309] hover:underline cursor-pointer disabled:opacity-40"
+                    >
+                      <Search className="w-3 h-3" /> {decodingModalVin ? "Decoding..." : "Decode VIN (NHTSA)"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDecodedModalVin(null);
+                        setDraftLine((d) => ({
+                          ...d,
+                          vin: generateValidTestVin(Math.floor(Math.random() * 500)),
+                        }));
+                      }}
+                      className="inline-flex items-center gap-1 text-[11px] font-bold text-zinc-800 hover:underline cursor-pointer"
+                    >
+                      <Sparkles className="w-3 h-3 text-[#d97706]" /> Auto-Gen Valid VIN
+                    </button>
+                  </div>
                 </div>
                 <input
                   maxLength={17}
                   value={draftLine.vin || ""}
-                  onChange={(e) =>
-                    setDraftLine((d) => ({ ...d, vin: e.target.value.toUpperCase() }))
-                  }
+                  onChange={(e) => {
+                    setDecodedModalVin(null);
+                    setDraftLine((d) => ({ ...d, vin: e.target.value.toUpperCase() }));
+                  }}
                   placeholder="1FUJA6CV56LW12345"
-                  className="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-sm font-mono uppercase"
+                  className="w-full border border-zinc-300 rounded-xl px-2.5 py-2 text-sm font-mono uppercase"
                 />
+                {decodedModalVin && (decodedModalVin.year || decodedModalVin.make || decodedModalVin.model) && (
+                  <div className="mt-1.5 px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-[11px] font-semibold text-zinc-900">
+                    NHTSA Vehicle:{" "}
+                    {[decodedModalVin.year, decodedModalVin.make, decodedModalVin.model]
+                      .filter(Boolean)
+                      .join(" ")}
+                  </div>
+                )}
               </div>
 
               <label className="inline-flex items-center gap-2 cursor-pointer">
@@ -3174,14 +3220,14 @@ function FileNewWizardInner() {
 
               <div className="bg-[#f4f7f5] border border-slate-200 px-3 py-2 flex justify-between font-bold">
                 <span>Calculated Tax / Credit</span>
-                <span className="text-[#1e40af]">${draftComputedTax.toFixed(2)}</span>
+                <span className="text-[#d97706]">${draftComputedTax.toFixed(2)}</span>
               </div>
 
               <div className="flex justify-center gap-2.5 pt-2">
                 <button
                   type="button"
                   onClick={() => handleSaveVehicleLine(false)}
-                  className="px-5 py-2 rounded-xl bg-[#1e40af] hover:bg-[#1e3a8a] text-white font-bold cursor-pointer"
+                  className="px-5 py-2 rounded-xl bg-[#d97706] hover:bg-[#b45309] text-white font-bold cursor-pointer"
                 >
                   Save
                 </button>
@@ -3189,7 +3235,7 @@ function FileNewWizardInner() {
                   <button
                     type="button"
                     onClick={() => handleSaveVehicleLine(true)}
-                    className="px-5 py-2 rounded-xl bg-[#1e40af] hover:bg-[#1e3a8a] text-white font-bold cursor-pointer"
+                    className="px-5 py-2 rounded-xl bg-[#d97706] hover:bg-[#b45309] text-white font-bold cursor-pointer"
                   >
                     Save &amp; Add Another
                   </button>
@@ -3204,7 +3250,7 @@ function FileNewWizardInner() {
       {showPinModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
           <div className="bg-white rounded-xl shadow-2xl max-w-md w-full">
-            <div className="bg-[#1e40af] text-white px-5 py-3 flex items-center justify-between">
+            <div className="bg-[#d97706] text-white px-5 py-3 flex items-center justify-between">
               <h3 className="font-bold text-sm">Transaction PIN</h3>
               <button
                 type="button"
@@ -3225,7 +3271,7 @@ function FileNewWizardInner() {
                   required
                   value={pinSignature}
                   onChange={(e) => setPinSignature(e.target.value.replace(/\D/g, ""))}
-                  className="w-full border border-[#1e3a8a] rounded-xl px-3 py-2 text-sm font-mono"
+                  className="w-full border border-[#b45309] rounded-xl px-3 py-2 text-sm font-mono"
                 />
               </label>
               <p className="text-[#444]">
@@ -3236,7 +3282,7 @@ function FileNewWizardInner() {
                 <button
                   type="submit"
                   disabled={busy}
-                  className="px-5 py-2 rounded-xl bg-[#1e40af] hover:bg-[#1e3a8a] text-white font-bold cursor-pointer"
+                  className="px-5 py-2 rounded-xl bg-[#d97706] hover:bg-[#b45309] text-white font-bold cursor-pointer"
                 >
                   {busy ? "Submitting..." : "Submit"}
                 </button>
@@ -3250,7 +3296,7 @@ function FileNewWizardInner() {
       {showImportModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
           <div className="bg-white rounded-xl shadow-2xl max-w-xl w-full max-h-[85vh] overflow-y-auto">
-            <div className="bg-[#1e40af] text-white px-5 py-3 flex items-center justify-between">
+            <div className="bg-[#d97706] text-white px-5 py-3 flex items-center justify-between">
               <h3 className="font-bold text-sm">Import Fleet Vehicles</h3>
               <button
                 type="button"
@@ -3268,7 +3314,7 @@ function FileNewWizardInner() {
                   <button
                     type="button"
                     onClick={() => setSelectedRosterIds(businessRoster.map((v) => v.id))}
-                    className="text-[#1e3a8a] font-bold hover:underline cursor-pointer"
+                    className="text-[#b45309] font-bold hover:underline cursor-pointer"
                   >
                     Select All ({businessRoster.length})
                   </button>
@@ -3306,7 +3352,7 @@ function FileNewWizardInner() {
                   type="button"
                   onClick={handleImportRosterConfirm}
                   disabled={selectedRosterIds.length === 0}
-                  className="px-4 py-1.5 bg-[#1e40af] text-white font-bold disabled:opacity-40 cursor-pointer"
+                  className="px-4 py-1.5 bg-[#d97706] text-white font-bold disabled:opacity-40 cursor-pointer"
                 >
                   Import ({selectedRosterIds.length})
                 </button>
@@ -3320,7 +3366,7 @@ function FileNewWizardInner() {
       {showBulkModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
           <div className="bg-white rounded-xl shadow-2xl max-w-2xl w-full max-h-[85vh] overflow-y-auto">
-            <div className="bg-[#1e40af] text-white px-5 py-3 flex items-center justify-between">
+            <div className="bg-[#d97706] text-white px-5 py-3 flex items-center justify-between">
               <h3 className="font-bold text-sm">Bulk Upload Vehicles (CSV)</h3>
               <button
                 type="button"
@@ -3336,7 +3382,7 @@ function FileNewWizardInner() {
                 <button
                   type="button"
                   onClick={downloadSampleCsv}
-                  className="inline-flex items-center gap-1 text-[#1e40af] font-bold hover:underline cursor-pointer"
+                  className="inline-flex items-center gap-1 text-[#d97706] font-bold hover:underline cursor-pointer"
                 >
                   <FileSpreadsheet className="w-3.5 h-3.5" /> Download Sample CSV
                 </button>
@@ -3353,22 +3399,24 @@ function FileNewWizardInner() {
               {bulkPreview.length > 0 && (
                 <div className="border border-slate-300 max-h-56 overflow-y-auto">
                   <table className="w-full text-xs text-left">
-                    <thead className="bg-[#0b1f3a] text-white">
+                    <thead className="bg-[#18181b] text-white">
                       <tr>
                         <th className="px-3 py-1.5">VIN</th>
+                        <th className="px-3 py-1.5">Vehicle (NHTSA)</th>
                         <th className="px-3 py-1.5">Weight</th>
                         <th className="px-3 py-1.5">Status</th>
                         <th className="px-3 py-1.5 text-right">Tax</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-200">
+                    <tbody className="divide-y divide-zinc-200">
                       {bulkPreview.map((r, i) => (
                         <tr key={i}>
                           <td className="px-3 py-1.5 font-mono">{r.vin}</td>
+                          <td className="px-3 py-1.5 text-zinc-600">{r.nhtsaSummary || "—"}</td>
                           <td className="px-3 py-1.5">{r.weightCategory}</td>
                           <td className="px-3 py-1.5">
                             {r.valid ? (
-                              <span className="text-[#1e40af] font-bold">Valid</span>
+                              <span className="text-emerald-700 font-bold">Valid</span>
                             ) : (
                               <span className="text-rose-600">{r.error}</span>
                             )}
@@ -3392,7 +3440,7 @@ function FileNewWizardInner() {
                   type="button"
                   onClick={handleCommitBulkPreview}
                   disabled={bulkPreview.filter((r) => r.valid).length === 0}
-                  className="px-4 py-1.5 bg-[#1e40af] text-white font-bold disabled:opacity-40 cursor-pointer"
+                  className="px-4 py-1.5 bg-[#d97706] text-white font-bold disabled:opacity-40 cursor-pointer"
                 >
                   Import {bulkPreview.filter((r) => r.valid).length} Valid Rows
                 </button>
@@ -3406,7 +3454,7 @@ function FileNewWizardInner() {
       {showXmlModal && savedFiling?.mefXml && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
           <div className="bg-white rounded-xl shadow-2xl max-w-3xl w-full max-h-[85vh] flex flex-col">
-            <div className="bg-[#0b1f3a] text-white px-5 py-3 flex items-center justify-between">
+            <div className="bg-[#18181b] text-white px-5 py-3 flex items-center justify-between">
               <h3 className="font-bold text-sm">IRS MeF XML ({savedFiling.irsSubmissionId})</h3>
               <button
                 type="button"

@@ -149,7 +149,7 @@ function UpdatePasswordInner() {
   return (
     <div className="max-w-lg mx-auto py-8">
       <div className="rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden">
-        <div className="bg-gradient-to-br from-[#0b1f3a] via-[#132d52] to-[#1e3a8a] text-white p-6 space-y-1.5">
+        <div className="bg-[#18181b] text-white p-6 space-y-1.5">
           <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-emerald-300">
             <ShieldCheck className="w-3.5 h-3.5" />
             IRS-HVUT Password Reset
@@ -175,7 +175,7 @@ function UpdatePasswordInner() {
                 <span>Password updated successfully!</span>
               </div>
               <p>Redirecting you to Sign In...</p>
-              <Link href="/login" className="inline-block font-bold text-[#0b1f3a] underline">
+              <Link href="/login" className="inline-block font-bold text-[#18181b] underline">
                 Go to Sign In now -&gt;
               </Link>
             </div>
@@ -198,7 +198,7 @@ function UpdatePasswordInner() {
               <div className="flex flex-wrap items-center gap-2 pt-1">
                 <Link
                   href="/forgot-password"
-                  className="inline-flex items-center gap-1.5 bg-[#0b1f3a] hover:bg-[#1e3a8a] text-white font-bold px-3.5 py-2 rounded-lg transition"
+                  className="inline-flex items-center gap-1.5 bg-[#18181b] hover:bg-[#b45309] text-white font-bold px-3.5 py-2 rounded-lg transition"
                 >
                   <span>Request Reset Link</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -227,7 +227,7 @@ function UpdatePasswordInner() {
                     placeholder="At least 6 characters"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full bg-white border border-slate-300 rounded-xl pl-9 pr-10 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#1e3a8a] focus:ring-2 focus:ring-[#1e3a8a]/20 transition"
+                    className="w-full bg-white border border-slate-300 rounded-xl pl-9 pr-10 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#b45309] focus:ring-2 focus:ring-[#b45309]/20 transition"
                   />
                   <button
                     type="button"
@@ -252,7 +252,7 @@ function UpdatePasswordInner() {
                     placeholder="Re-enter your new password"
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    className="w-full bg-white border border-slate-300 rounded-xl pl-9 pr-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#1e3a8a] focus:ring-2 focus:ring-[#1e3a8a]/20 transition"
+                    className="w-full bg-white border border-slate-300 rounded-xl pl-9 pr-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#b45309] focus:ring-2 focus:ring-[#b45309]/20 transition"
                   />
                 </div>
               </label>

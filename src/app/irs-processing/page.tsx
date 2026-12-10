@@ -79,7 +79,7 @@ export default function IrsProcessingPage() {
       {/* Breadcrumb */}
       <div className="flex items-center justify-between text-xs text-slate-500">
         <div className="flex items-center gap-2">
-          <Link href="/dashboard" className="text-[#0b1f3a] font-semibold hover:underline inline-flex items-center gap-1">
+          <Link href="/dashboard" className="text-[#18181b] font-semibold hover:underline inline-flex items-center gap-1">
             <Home className="w-3.5 h-3.5" /> Dashboard
           </Link>
           <span>/</span>
@@ -102,7 +102,7 @@ export default function IrsProcessingPage() {
       </div>
 
       {/* Navy MeF Return Summary Header */}
-      <section className="rounded-2xl bg-gradient-to-br from-[#0b1f3a] via-[#132d52] to-[#1e3a8a] text-white p-6 shadow-md flex flex-wrap items-center justify-between gap-4">
+      <section className="rounded-2xl bg-[#18181b] text-white p-6 shadow-md flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-emerald-300">
             <ShieldCheck className="w-3.5 h-3.5" />
@@ -161,7 +161,7 @@ export default function IrsProcessingPage() {
             onClick={() => setTab(key)}
             className={`px-3.5 py-2 rounded-lg cursor-pointer transition ${
               tab === key
-                ? "bg-white text-[#0b1f3a] shadow-xs"
+                ? "bg-white text-[#18181b] shadow-xs"
                 : "text-slate-600 hover:text-slate-900"
             }`}
           >
@@ -246,7 +246,7 @@ export default function IrsProcessingPage() {
       {activeFiling && tab === "PAYMENTS" && (
         <section className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4 text-xs">
           <div className="flex items-center gap-2 font-bold text-slate-900 text-sm">
-            <CreditCard className="w-4 h-4 text-[#1e3a8a]" />
+            <CreditCard className="w-4 h-4 text-[#b45309]" />
             IRS Tax Payment Method &amp; Service Fee Summary
           </div>
           <div className="grid sm:grid-cols-2 gap-4">
@@ -280,7 +280,7 @@ export default function IrsProcessingPage() {
                 href={buildPdfHref("form2290", activeFiling, activeBiz)}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0b1f3a] text-white text-xs font-bold"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#18181b] text-white text-xs font-bold"
               >
                 <FileText className="w-3.5 h-3.5" /> Form 2290 PDF
               </a>

@@ -72,7 +72,7 @@ export default function TaxCalculatorPage() {
       <div className="flex items-center gap-2 text-xs text-slate-500">
         <Link
           href={isAuthenticated ? "/dashboard" : "/"}
-          className="text-[#0b1f3a] font-semibold hover:underline inline-flex items-center gap-1"
+          className="text-[#18181b] font-semibold hover:underline inline-flex items-center gap-1"
         >
           <Home className="w-3.5 h-3.5" /> {isAuthenticated ? "Dashboard" : "Home"}
         </Link>
@@ -81,7 +81,7 @@ export default function TaxCalculatorPage() {
       </div>
 
       {/* Navy Gradient Header + Mode Toggle */}
-      <section className="rounded-2xl bg-gradient-to-br from-[#0b1f3a] via-[#132d52] to-[#1e3a8a] text-white p-6 shadow-md flex flex-wrap items-center justify-between gap-4">
+      <section className="rounded-2xl bg-[#18181b] text-white p-6 shadow-md flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
           <div className="w-12 h-12 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center">
             <Calculator className="w-6 h-6 text-emerald-400" />
@@ -102,7 +102,7 @@ export default function TaxCalculatorPage() {
             onClick={() => setMode("ESTIMATOR")}
             className={`px-3.5 py-2 rounded-lg cursor-pointer transition ${
               mode === "ESTIMATOR"
-                ? "bg-white text-[#0b1f3a] shadow-xs"
+                ? "bg-white text-[#18181b] shadow-xs"
                 : "text-slate-200 hover:text-white"
             }`}
           >
@@ -113,7 +113,7 @@ export default function TaxCalculatorPage() {
             onClick={() => setMode("CREDIT")}
             className={`px-3.5 py-2 rounded-lg cursor-pointer transition ${
               mode === "CREDIT"
-                ? "bg-white text-[#0b1f3a] shadow-xs"
+                ? "bg-white text-[#18181b] shadow-xs"
                 : "text-slate-200 hover:text-white"
             }`}
           >
@@ -131,7 +131,7 @@ export default function TaxCalculatorPage() {
               <select
                 value={taxYear}
                 onChange={(e) => setTaxYear(e.target.value)}
-                className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/25 focus:border-[#1e3a8a]"
+                className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#b45309]/25 focus:border-[#b45309]"
               >
                 <option value="2026-2027">2026-2027 (Jul 2026 - Jun 2027)</option>
                 <option value="2025-2026">2025-2026 (Jul 2025 - Jun 2026)</option>
@@ -144,7 +144,7 @@ export default function TaxCalculatorPage() {
               <select
                 value={firstUsedMonth}
                 onChange={(e) => setFirstUsedMonth(Number(e.target.value))}
-                className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/25 focus:border-[#1e3a8a]"
+                className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#b45309]/25 focus:border-[#b45309]"
               >
                 {TAX_PERIOD_MONTHS.map((m) => (
                   <option key={m.month} value={m.month}>
@@ -161,7 +161,7 @@ export default function TaxCalculatorPage() {
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value as WeightCategory)}
-                className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/25 focus:border-[#1e3a8a]"
+                className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#b45309]/25 focus:border-[#b45309]"
               >
                 {WEIGHT_CATEGORIES.map((c) => (
                   <option key={c.category} value={c.category}>
@@ -178,7 +178,7 @@ export default function TaxCalculatorPage() {
                 min={1}
                 value={vehicleCount}
                 onChange={(e) => setVehicleCount(Math.max(1, Number(e.target.value) || 1))}
-                className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/25 focus:border-[#1e3a8a]"
+                className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#b45309]/25 focus:border-[#b45309]"
               />
             </label>
           </div>
@@ -192,7 +192,7 @@ export default function TaxCalculatorPage() {
                 type="date"
                 value={dispositionDate}
                 onChange={(e) => setDispositionDate(e.target.value)}
-                className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/25 focus:border-[#1e3a8a]"
+                className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#b45309]/25 focus:border-[#b45309]"
               />
             </label>
           )}
@@ -224,7 +224,7 @@ export default function TaxCalculatorPage() {
 
           {/* IRS Line 5 Credit Rules Info Box */}
           <div className="rounded-xl bg-slate-50 border border-slate-200 p-4 flex items-start gap-3 text-slate-600">
-            <Info className="w-4 h-4 text-[#1e3a8a] shrink-0 mt-0.5" />
+            <Info className="w-4 h-4 text-[#b45309] shrink-0 mt-0.5" />
             <div className="space-y-1">
               <div className="font-bold text-slate-800">IRS Form 2290 Line 5 Credit Rules</div>
               <p>
@@ -236,7 +236,7 @@ export default function TaxCalculatorPage() {
 
         {/* Highlighted Summary Card */}
         <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <div className="bg-gradient-to-br from-[#0b1f3a] to-[#1e3a8a] text-white p-6 space-y-1">
+          <div className="bg-[#18181b]  text-white p-6 space-y-1">
             <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-200">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
               {mode === "ESTIMATOR"

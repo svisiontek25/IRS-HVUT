@@ -148,7 +148,7 @@ export default function AdminSimulatorPage() {
       </div>
 
       {/* Navy IRS MeF Transmitter Header */}
-      <section className="rounded-2xl bg-gradient-to-br from-[#0b1f3a] via-[#132d52] to-[#1e3a8a] text-white p-6 shadow-md flex flex-wrap items-center justify-between gap-4">
+      <section className="rounded-2xl bg-[#18181b] text-white p-6 shadow-md flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
           <div className="w-12 h-12 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center">
             <ShieldAlert className="w-6 h-6 text-emerald-400" />
@@ -199,7 +199,7 @@ export default function AdminSimulatorPage() {
       {/* 6-Card Simulation KPI Strip */}
       <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         {[
-          { label: "Total Returns", value: kpis.total, accent: "border-t-[#0b1f3a] text-slate-900" },
+          { label: "Total Returns", value: kpis.total, accent: "border-t-[#18181b] text-slate-900" },
           { label: "Accepted", value: kpis.accepted, accent: "border-t-emerald-500 text-emerald-700" },
           { label: "Pending / Queued", value: kpis.pending, accent: "border-t-amber-500 text-amber-700" },
           { label: "Rejected", value: kpis.rejected, accent: "border-t-rose-500 text-rose-700" },
@@ -223,7 +223,7 @@ export default function AdminSimulatorPage() {
         <section className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2 font-bold text-slate-900 text-sm">
-              <Sliders className="w-4 h-4 text-[#1e3a8a]" />
+              <Sliders className="w-4 h-4 text-[#b45309]" />
               IRS MeF Gateway Behavior Mode
             </div>
             {pendingFilings.length > 0 && (
@@ -255,7 +255,7 @@ export default function AdminSimulatorPage() {
                 onClick={() => updateConfig({ mode })}
                 className={`text-left rounded-2xl border p-4 transition cursor-pointer ${
                   simulatorConfig.mode === mode
-                    ? "border-[#0b1f3a] bg-slate-50 ring-2 ring-[#0b1f3a]/15"
+                    ? "border-[#18181b] bg-slate-50 ring-2 ring-[#18181b]/15"
                     : "border-slate-200 hover:border-slate-300"
                 }`}
               >
@@ -366,7 +366,7 @@ export default function AdminSimulatorPage() {
           className="w-full px-6 py-4 flex items-center justify-between text-left hover:bg-slate-50 cursor-pointer transition"
         >
           <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-            <Activity className="w-4 h-4 text-[#1e3a8a]" />
+            <Activity className="w-4 h-4 text-[#b45309]" />
             <span>Transmitter Credentials, Immutable Audit Logs &amp; IRS Business Rules</span>
           </div>
           {drawerOpen ? (
@@ -392,7 +392,7 @@ export default function AdminSimulatorPage() {
                   onClick={() => setActiveTab(tabKey)}
                   className={`px-3.5 py-1.5 rounded-lg cursor-pointer transition ${
                     activeTab === tabKey
-                      ? "bg-white text-[#0b1f3a] shadow-xs"
+                      ? "bg-white text-[#18181b] shadow-xs"
                       : "text-slate-600 hover:text-slate-900"
                   }`}
                 >
@@ -444,7 +444,7 @@ export default function AdminSimulatorPage() {
                     type="button"
                     disabled={saving}
                     onClick={saveCredentials}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0b1f3a] hover:bg-[#132d52] text-white text-xs font-bold cursor-pointer transition"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#18181b] hover:bg-[#132d52] text-white text-xs font-bold cursor-pointer transition"
                   >
                     <Save className="w-3.5 h-3.5" /> Save Credentials
                   </button>
@@ -479,7 +479,7 @@ export default function AdminSimulatorPage() {
                       <span className="font-mono text-rose-700">{item.code}</span> — {item.title}
                     </div>
                     <div className="text-slate-600">{item.irsMessage}</div>
-                    <div className="text-[#1e3a8a]">
+                    <div className="text-[#b45309]">
                       <strong>Resolution:</strong> {item.humanFixGuide}
                     </div>
                   </div>

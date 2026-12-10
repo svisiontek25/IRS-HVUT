@@ -51,7 +51,7 @@ export default function ForgotPasswordPage() {
   return (
     <div className="max-w-lg mx-auto py-8">
       <div className="rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden">
-        <div className="bg-gradient-to-br from-[#0b1f3a] via-[#132d52] to-[#1e3a8a] text-white p-6 space-y-1.5">
+        <div className="bg-[#18181b] text-white p-6 space-y-1.5">
           <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-emerald-300">
             <ShieldCheck className="w-3.5 h-3.5" />
             IRS-HVUT Account Recovery
@@ -93,7 +93,7 @@ export default function ForgotPasswordPage() {
                   placeholder="you@company.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full bg-white border border-slate-300 rounded-xl pl-9 pr-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#1e3a8a] focus:ring-2 focus:ring-[#1e3a8a]/20 transition"
+                  className="w-full bg-white border border-slate-300 rounded-xl pl-9 pr-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#b45309] focus:ring-2 focus:ring-[#b45309]/20 transition"
                 />
               </div>
             </label>
@@ -111,7 +111,7 @@ export default function ForgotPasswordPage() {
           <div className="pt-2 border-t border-slate-100 text-xs flex items-center justify-between">
             <Link
               href="/login"
-              className="inline-flex items-center gap-1 text-[#0b1f3a] font-semibold hover:underline"
+              className="inline-flex items-center gap-1 text-[#18181b] font-semibold hover:underline"
             >
               <ArrowLeft className="w-3.5 h-3.5" /> Back to Sign In
             </Link>

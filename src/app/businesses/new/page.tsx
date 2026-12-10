@@ -15,7 +15,7 @@ const US_STATES = [
 ];
 
 const inputCls =
-  "w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/25 focus:border-[#1e3a8a]";
+  "w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#b45309]/25 focus:border-[#b45309]";
 
 function AddBusinessInner() {
   const router = useRouter();
@@ -150,7 +150,7 @@ function AddBusinessInner() {
     <div className="max-w-5xl mx-auto space-y-5">
       {/* Breadcrumb */}
       <div className="flex items-center gap-2 text-xs text-slate-500">
-        <Link href="/dashboard" className="text-[#0b1f3a] font-semibold hover:underline inline-flex items-center gap-1">
+        <Link href="/dashboard" className="text-[#18181b] font-semibold hover:underline inline-flex items-center gap-1">
           <Home className="w-3.5 h-3.5" /> Dashboard
         </Link>
         <span>/</span>
@@ -160,7 +160,7 @@ function AddBusinessInner() {
       </div>
 
       {/* Navy Gradient Header */}
-      <section className="rounded-2xl bg-gradient-to-br from-[#0b1f3a] via-[#132d52] to-[#1e3a8a] text-white p-6 shadow-md flex flex-wrap items-center justify-between gap-4">
+      <section className="rounded-2xl bg-[#18181b] text-white p-6 shadow-md flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
           <div className="w-11 h-11 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center">
             <Building2 className="w-6 h-6 text-emerald-400" />
@@ -217,7 +217,7 @@ function AddBusinessInner() {
                   <span className="font-semibold text-slate-700 inline-flex items-center gap-1">
                     Business Name <span className="text-rose-600">*</span>
                     <span title="Must match the legal name on IRS CP-575 / EIN letter">
-                      <HelpCircle className="w-3.5 h-3.5 text-[#1e3a8a]" />
+                      <HelpCircle className="w-3.5 h-3.5 text-[#b45309]" />
                     </span>
                   </span>
                   <input
@@ -237,7 +237,7 @@ function AddBusinessInner() {
                   <span className="font-semibold text-slate-700 inline-flex items-center gap-1">
                     Name Control
                     <span title="First 4 alphanumeric characters of legal name (enter BAD1 to test IRS reject)">
-                      <HelpCircle className="w-3.5 h-3.5 text-[#1e3a8a]" />
+                      <HelpCircle className="w-3.5 h-3.5 text-[#b45309]" />
                     </span>
                   </span>
                   <input
@@ -401,7 +401,7 @@ function AddBusinessInner() {
                 <div className="flex items-center justify-between border-b border-slate-200 pb-2.5">
                   <h2 className="text-sm font-bold text-slate-900 inline-flex items-center gap-1.5">
                     Point of Contact
-                    <HelpCircle className="w-3.5 h-3.5 text-[#1e3a8a]" />
+                    <HelpCircle className="w-3.5 h-3.5 text-[#b45309]" />
                   </h2>
                   <span className="text-[11px] text-slate-500">Notifications</span>
                 </div>
@@ -447,7 +447,7 @@ function AddBusinessInner() {
                 <div className="flex items-center justify-between border-b border-slate-200 pb-2.5">
                   <h2 className="text-sm font-bold text-slate-900 inline-flex items-center gap-1.5">
                     Signing Authority
-                    <HelpCircle className="w-3.5 h-3.5 text-[#1e3a8a]" />
+                    <HelpCircle className="w-3.5 h-3.5 text-[#b45309]" />
                   </h2>
                   <span className="text-[11px] text-slate-500">Form 2290 Jurat</span>
                 </div>
@@ -515,14 +515,14 @@ function AddBusinessInner() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
                 <span>Third Party Designee</span>
-                <HelpCircle className="w-4 h-4 text-[#1e3a8a]" />
+                <HelpCircle className="w-4 h-4 text-[#b45309]" />
               </div>
               <button
                 type="button"
                 onClick={() => setShowDesignee((v) => !v)}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer transition"
               >
-                <UserPlus className="w-3.5 h-3.5 text-[#1e3a8a]" />
+                <UserPlus className="w-3.5 h-3.5 text-[#b45309]" />
                 {showDesignee ? "Hide Designee" : "Add Designee"}
               </button>
             </div>

@@ -62,7 +62,7 @@ function LoginInner() {
         {/* Left Column: Sign-In Form */}
         <div className="lg:col-span-7 p-6 sm:p-8 space-y-5">
           <div className="space-y-1.5">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-[11px] font-bold uppercase tracking-wider text-[#1e40af]">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-[11px] font-bold uppercase tracking-wider text-[#d97706]">
               <ShieldCheck className="w-3.5 h-3.5" /> 2290 tax filings · E-File Portal
             </span>
             <h1 className="text-2xl sm:text-[26px] font-bold tracking-tight text-slate-900">
@@ -75,7 +75,7 @@ function LoginInner() {
 
           {justRegistered && (
             <div className="rounded-lg border border-indigo-300 bg-indigo-50 px-3.5 py-2.5 text-xs text-slate-900 flex items-center gap-2 font-medium">
-              <CheckCircle2 className="w-4 h-4 text-[#1e40af] shrink-0" />
+              <CheckCircle2 className="w-4 h-4 text-[#d97706] shrink-0" />
               <span>
                 Registration successful! Please sign in below to add your business information and start filing.
               </span>
@@ -86,7 +86,7 @@ function LoginInner() {
             <span>Don&apos;t have an account yet?</span>
             <Link
               href="/register"
-              className="inline-flex items-center gap-1 font-bold text-[#1e40af] hover:text-[#0f172a] hover:underline"
+              className="inline-flex items-center gap-1 font-bold text-[#d97706] hover:text-[#0f172a] hover:underline"
             >
               Create Free Account <ArrowRight className="w-3.5 h-3.5" />
             </Link>
@@ -112,7 +112,7 @@ function LoginInner() {
                   placeholder="you@company.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full bg-white border border-slate-300 rounded-md pl-9 pr-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#1e40af] focus:ring-2 focus:ring-indigo-500/20 transition"
+                  className="w-full bg-white border border-slate-300 rounded-md pl-9 pr-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#d97706] focus:ring-2 focus:ring-indigo-500/20 transition"
                 />
               </div>
             </label>
@@ -129,7 +129,7 @@ function LoginInner() {
                   placeholder="Enter your password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full bg-white border border-slate-300 rounded-md pl-9 pr-10 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#1e40af] focus:ring-2 focus:ring-indigo-500/20 transition"
+                  className="w-full bg-white border border-slate-300 rounded-md pl-9 pr-10 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#d97706] focus:ring-2 focus:ring-indigo-500/20 transition"
                 />
                 <button
                   type="button"
@@ -148,13 +148,13 @@ function LoginInner() {
                   type="checkbox"
                   checked={rememberDevice}
                   onChange={(e) => setRememberDevice(e.target.checked)}
-                  className="rounded border-slate-300 text-[#1e40af] focus:ring-indigo-500"
+                  className="rounded border-slate-300 text-[#d97706] focus:ring-indigo-500"
                 />
                 Remember this device
               </label>
               <Link
                 href="/forgot-password"
-                className="font-semibold text-[#1e40af] hover:text-[#0f172a] hover:underline"
+                className="font-semibold text-[#d97706] hover:text-[#0f172a] hover:underline"
               >
                 Forgot Password?
               </Link>
@@ -164,7 +164,7 @@ function LoginInner() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="flex-1 inline-flex items-center justify-center gap-2 bg-[#1e40af] hover:bg-[#1e3a8a] text-white font-semibold py-2.5 px-5 rounded-md text-sm shadow-xs cursor-pointer disabled:opacity-60 transition"
+                className="flex-1 inline-flex items-center justify-center gap-2 bg-[#d97706] hover:bg-[#b45309] text-white font-semibold py-2.5 px-5 rounded-md text-sm shadow-xs cursor-pointer disabled:opacity-60 transition"
               >
                 {submitting ? "Signing In..." : "Sign In"}
                 {!submitting && <ArrowRight className="w-4 h-4" />}
@@ -180,7 +180,7 @@ function LoginInner() {
         </div>
 
         {/* Right Column: Brand & Trust Panel */}
-        <div className="lg:col-span-5 bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#1e40af] text-white p-6 sm:p-8 flex flex-col justify-between gap-8">
+        <div className="lg:col-span-5 bg-[#18181b]  text-white p-6 sm:p-8 flex flex-col justify-between gap-8">
           <div className="space-y-6">
             <div className="space-y-2">
               <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-400/15 border border-amber-300/30 text-amber-300 text-[11px] font-bold uppercase tracking-wider">
