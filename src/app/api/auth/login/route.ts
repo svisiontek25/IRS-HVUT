@@ -1,6 +1,12 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { addAuditLog, listUsers } from "@/lib/hvut/db";
+import { addAuditLog, createUser, listUsers } from "@/lib/hvut/db";
+import {
+  attachSessionCookie,
+  hashPassword,
+  sanitizeUser,
+  verifyPassword,
+} from "@/lib/hvut/security";
 
 const LoginSchema = z.object({
   email: z.string().email("Valid email is required"),
@@ -30,16 +36,18 @@ export async function POST(request: Request) {
       );
     }
 
-    const storedPassword = found.password;
-    const passwordMatches = storedPassword
-      ? storedPassword === password || password === "demo1234"
-      : password === "demo1234" || password.length >= 6;
+    const passwordMatches = verifyPassword(password, found.password);
 
     if (!passwordMatches) {
       return NextResponse.json(
         { error: "Invalid email or password. Please check your credentials." },
         { status: 401 },
       );
+    }
+
+    // Upgrade legacy plaintext passwords to salted scrypt hashes on login
+    if (found.password && !found.password.startsWith("scrypt:")) {
+      createUser({ ...found, password: hashPassword(password) });
     }
 
     addAuditLog({
@@ -51,9 +59,8 @@ export async function POST(request: Request) {
       details: `Signed in via email ${found.email}`,
     });
 
-    const { password: _omitted, ...safeUser } = found;
-    void _omitted;
-    return NextResponse.json({ user: safeUser });
+    const res = NextResponse.json({ user: sanitizeUser(found) });
+    return attachSessionCookie(res, found);
   } catch (error) {
     return NextResponse.json(
       { error: error instanceof Error ? error.message : "Login failed" },

@@ -29,6 +29,13 @@ import {
 import { computeServiceFeeQuote } from "../adapters/payment-simulator";
 import { buildSimulatedMefXml } from "../adapters/mef-simulator";
 import { GideonTaxAdapter } from "../adapters/gideon-tax-adapter";
+import {
+  hashPassword,
+  maskTaxPayment,
+  signSessionToken,
+  verifyPassword,
+  verifySessionToken,
+} from "./security";
 import { generateValidTestVin } from "./vin-validator";
 import { calculateVehicleTax } from "./tax-engine";
 import { BusinessEntity, ReturnFiling } from "../adapters/types";
@@ -604,4 +611,29 @@ test("VIN Correction: Rejected submission does not mutate active VIN; Accepted s
   );
   assert.equal(afterReUpsert.length, 1);
   assert.equal(afterReUpsert[0].vin, corrVin);
+});
+
+test("Security: salted scrypt password hashing, HMAC session tokens, and EFW bank masking", () => {
+  const hash = hashPassword("StrongPass!2026");
+  assert.ok(hash.startsWith("scrypt:"));
+  assert.equal(verifyPassword("StrongPass!2026", hash), true);
+  assert.equal(verifyPassword("demo1234", hash), false);
+
+  const token = signSessionToken("usr-123", "OWNER_OP");
+  const verified = verifySessionToken(token);
+  assert.deepEqual(verified, { userId: "usr-123", role: "OWNER_OP" });
+  assert.equal(verifySessionToken(token + "tampered"), null);
+
+  const masked = maskTaxPayment({
+    id: "pay-mask-1",
+    filingId: "FIL-1",
+    method: "EFW",
+    bankRoutingNumber: "122000496",
+    bankAccountNumber: "9876543210",
+    accountType: "CHECKING",
+  });
+  assert.equal(masked?.bankRoutingNumber, undefined);
+  assert.equal(masked?.bankAccountNumber, undefined);
+  assert.equal(masked?.bankRoutingLast4, "0496");
+  assert.equal(masked?.bankAccountLast4, "3210");
 });

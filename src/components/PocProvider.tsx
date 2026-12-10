@@ -191,8 +191,9 @@ export function PocProvider({ children }: { children: React.ReactNode }) {
   const loginUser = useCallback(
     (id: string) => {
       setActiveUserId(id);
+      void refresh();
     },
-    [setActiveUserId],
+    [setActiveUserId, refresh],
   );
 
   const logoutUser = useCallback(() => {
@@ -201,7 +202,9 @@ export function PocProvider({ children }: { children: React.ReactNode }) {
     setActiveBusinessId("");
     if (typeof window !== "undefined") {
       window.localStorage.setItem(STORAGE_KEY, "logged_out");
+      window.localStorage.removeItem(SNAPSHOT_KEY);
     }
+    void fetch("/api/auth/logout", { method: "POST" });
   }, []);
 
   return (

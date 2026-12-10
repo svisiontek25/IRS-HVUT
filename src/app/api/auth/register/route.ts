@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { addAuditLog, createUser, listUsers } from "@/lib/hvut/db";
+import { attachSessionCookie, hashPassword, sanitizeUser } from "@/lib/hvut/security";
 import { User } from "@/lib/adapters/types";
 
 const RegisterSchema = z.object({
@@ -40,7 +41,7 @@ export async function POST(request: Request) {
       firstName: firstName.trim(),
       lastName: lastName.trim(),
       phone: phone.trim(),
-      password,
+      password: hashPassword(password),
       role: "OWNER_OP",
       mfaEnabled: false,
       createdAt: new Date().toISOString(),
@@ -56,7 +57,8 @@ export async function POST(request: Request) {
       details: `Registered new user account (${user.email})`,
     });
 
-    return NextResponse.json({ user });
+    const res = NextResponse.json({ user: sanitizeUser(user) });
+    return attachSessionCookie(res, user);
   } catch (error) {
     return NextResponse.json(
       { error: error instanceof Error ? error.message : "Registration failed" },

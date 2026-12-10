@@ -24,6 +24,7 @@ import {
   upsertVehicle,
 } from "./db";
 import { lookupRejection } from "../adapters/rejection-codes";
+import { maskTaxPayment } from "./security";
 
 export const pdfGenerator = new MockWatermarkedPdfAdapter();
 
@@ -192,6 +193,9 @@ export async function checkoutAndTransmitFiling(params: {
   if (result.status === "ACCEPTED") {
     filing.acceptedAt = new Date().toISOString();
     applyAcceptedFilingVehicleUpdates(filing, params.actorRole, params.actorName);
+  }
+  if (result.status === "ACCEPTED" || result.status === "TRANSMITTED_TO_IRS") {
+    filing.taxPayment = maskTaxPayment(filing.taxPayment);
   }
   saveFiling(filing);
 

@@ -6,14 +6,22 @@ import {
   updateSimulatorConfig,
 } from "@/lib/hvut/db";
 import { SimulatorConfig } from "@/lib/adapters/types";
+import { getSessionFromRequest } from "@/lib/hvut/security";
 
 export async function GET() {
   return NextResponse.json({ simulatorConfig: getSimulatorConfig() });
 }
 
 export async function PATCH(request: Request) {
+  const session = getSessionFromRequest(request);
   const body = (await request.json()) as Partial<SimulatorConfig> & { action?: string };
   if (body.action === "RESET") {
+    if (process.env.NODE_ENV === "production" && session?.role !== "ADMIN") {
+      return NextResponse.json(
+        { error: "Admin session required to reset database in production." },
+        { status: 403 },
+      );
+    }
     resetAndReseedDatabase();
     return NextResponse.json({
       reset: true,
