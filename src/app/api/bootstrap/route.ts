@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import {
   createUser,
   getSimulatorConfig,
+  hydrateFromSupabaseIfNeeded,
   listAuditLogs,
   listBusinesses,
   listFilings,
@@ -29,10 +30,12 @@ function buildBootstrapPayload() {
 }
 
 export async function GET() {
+  await hydrateFromSupabaseIfNeeded();
   return NextResponse.json(buildBootstrapPayload());
 }
 
 export async function POST(request: Request) {
+  await hydrateFromSupabaseIfNeeded();
   try {
     const body = (await request.json().catch(() => ({}))) as {
       users?: User[];

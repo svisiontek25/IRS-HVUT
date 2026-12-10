@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getBusinessById, getFilingById, saveFiling, upsertBusiness } from "@/lib/hvut/db";
 import { pdfGenerator } from "@/lib/hvut/filing-service";
 import { GideonTaxAdapter } from "@/lib/adapters/gideon-tax-adapter";
+import { uploadFilingPdfToSupabase } from "@/lib/supabase/client";
 import { BusinessEntity, ReturnFiling } from "@/lib/adapters/types";
 
 export async function GET(
@@ -54,6 +55,7 @@ export async function GET(
   ) {
     const gideonPdf = await gideon.downloadSchedule1Pdf(filing.irsSubmissionId);
     if (gideonPdf) {
+      void uploadFilingPdfToSupabase(filing.id, "schedule1", gideonPdf);
       return new NextResponse(Buffer.from(gideonPdf), {
         status: 200,
         headers: {
@@ -84,6 +86,7 @@ export async function GET(
   }
 
   const pdfBytes = await pdfGenerator.generateSchedule1Pdf(filing, business);
+  void uploadFilingPdfToSupabase(filing.id, "schedule1", pdfBytes);
   return new NextResponse(Buffer.from(pdfBytes), {
     status: 200,
     headers: {

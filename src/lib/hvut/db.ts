@@ -14,6 +14,12 @@ import {
   UserRole,
   Vehicle,
 } from "../adapters/types";
+import {
+  fetchTableFromSupabase,
+  isSupabaseConfigured,
+  mirrorDeleteToSupabase,
+  mirrorUpsertToSupabase,
+} from "../supabase/client";
 
 function resolveDataDir(): string {
   if (process.env.HVUT_DATA_DIR) {
@@ -222,6 +228,21 @@ function seedIfEmpty(db: DatabaseSync) {
 }
 
 function saveFilingInternal(db: DatabaseSync, filing: ReturnFiling) {
+  const payloadJson = JSON.stringify({
+    displayReturnId: filing.displayReturnId,
+    eFileMethod: filing.eFileMethod,
+    thirdPartyAssigned: filing.thirdPartyAssigned,
+    consentToDisclosure: filing.consentToDisclosure,
+    priorYearSuspendedAllUnderLimit: filing.priorYearSuspendedAllUnderLimit,
+    packageType: filing.packageType,
+    additionalEmails: filing.additionalEmails,
+    stampedPdfUrl: filing.stampedPdfUrl,
+    submissionStatusDetails: filing.submissionStatusDetails,
+    lines: filing.lines,
+    serviceOrder: filing.serviceOrder,
+    taxPayment: filing.taxPayment,
+  });
+
   db.prepare(
     `INSERT OR REPLACE INTO filings (
       id, business_id, form_type, tax_year, first_used_month, address_change, final_return,
@@ -249,21 +270,32 @@ function saveFilingInternal(db: DatabaseSync, filing: ReturnFiling) {
     filing.createdAt,
     filing.submittedAt ?? null,
     filing.acceptedAt ?? null,
-    JSON.stringify({
-      displayReturnId: filing.displayReturnId,
-      eFileMethod: filing.eFileMethod,
-      thirdPartyAssigned: filing.thirdPartyAssigned,
-      consentToDisclosure: filing.consentToDisclosure,
-      priorYearSuspendedAllUnderLimit: filing.priorYearSuspendedAllUnderLimit,
-      packageType: filing.packageType,
-      additionalEmails: filing.additionalEmails,
-      stampedPdfUrl: filing.stampedPdfUrl,
-      submissionStatusDetails: filing.submissionStatusDetails,
-      lines: filing.lines,
-      serviceOrder: filing.serviceOrder,
-      taxPayment: filing.taxPayment,
-    }),
+    payloadJson,
   );
+
+  mirrorUpsertToSupabase("filings", {
+    id: filing.id,
+    business_id: filing.businessId,
+    form_type: filing.formType,
+    tax_year: filing.taxYear,
+    first_used_month: filing.firstUsedMonth,
+    address_change: filing.addressChange ? 1 : 0,
+    final_return: filing.finalReturn ? 1 : 0,
+    amended_reason: filing.amendedReason ?? null,
+    status: filing.status,
+    irs_submission_id: filing.irsSubmissionId ?? null,
+    mef_xml: filing.mefXml ?? null,
+    rejection_code: filing.rejectionCode ?? null,
+    rejection_message: filing.rejectionMessage ?? null,
+    pin_signature: filing.pinSignature ?? null,
+    total_tax_due: filing.totalTaxDue,
+    total_credits: filing.totalCredits,
+    net_tax_due: filing.netTaxDue,
+    created_at: filing.createdAt,
+    submitted_at: filing.submittedAt ?? null,
+    accepted_at: filing.acceptedAt ?? null,
+    payload_json: payloadJson,
+  });
 }
 
 function rowToFiling(row: Record<string, unknown>): ReturnFiling {
@@ -372,6 +404,12 @@ export function listUsers(): User[] {
 
 export function createUser(user: User): User {
   const db = getDb();
+  const metaJson = JSON.stringify({
+    firstName: user.firstName,
+    lastName: user.lastName,
+    phone: user.phone,
+    password: user.password,
+  });
   db.prepare(
     `INSERT OR REPLACE INTO users (id, email, name, role, mfa_enabled, created_at, metadata_json)
      VALUES (?, ?, ?, ?, ?, ?, ?)`,
@@ -382,13 +420,17 @@ export function createUser(user: User): User {
     user.role,
     user.mfaEnabled ? 1 : 0,
     user.createdAt,
-    JSON.stringify({
-      firstName: user.firstName,
-      lastName: user.lastName,
-      phone: user.phone,
-      password: user.password,
-    }),
+    metaJson,
   );
+  mirrorUpsertToSupabase("users", {
+    id: user.id,
+    email: user.email,
+    name: user.name,
+    role: user.role,
+    mfa_enabled: user.mfaEnabled ? 1 : 0,
+    created_at: user.createdAt,
+    metadata_json: metaJson,
+  });
   return user;
 }
 
@@ -410,6 +452,18 @@ export function getBusinessById(id: string): BusinessEntity | null {
 
 export function upsertBusiness(biz: BusinessEntity): BusinessEntity {
   const db = getDb();
+  const metaJson = JSON.stringify({
+    businessType: biz.businessType,
+    country: biz.country,
+    roomSuite: biz.roomSuite,
+    otherCity: biz.otherCity,
+    cellNumber: biz.cellNumber,
+    pocName: biz.pocName,
+    pocEmail: biz.pocEmail,
+    pocPhone: biz.pocPhone,
+    signingAuthorityEmail: biz.signingAuthorityEmail,
+    thirdPartyDesignee: biz.thirdPartyDesignee,
+  });
   db.prepare(
     `INSERT OR REPLACE INTO businesses (
       id, owner_user_id, ein, legal_name, name_control, dba, address_line1, city, state, zip,
@@ -429,19 +483,24 @@ export function upsertBusiness(biz: BusinessEntity): BusinessEntity {
     biz.signingAuthorityName,
     biz.signingAuthorityTitle,
     biz.phone,
-    JSON.stringify({
-      businessType: biz.businessType,
-      country: biz.country,
-      roomSuite: biz.roomSuite,
-      otherCity: biz.otherCity,
-      cellNumber: biz.cellNumber,
-      pocName: biz.pocName,
-      pocEmail: biz.pocEmail,
-      pocPhone: biz.pocPhone,
-      signingAuthorityEmail: biz.signingAuthorityEmail,
-      thirdPartyDesignee: biz.thirdPartyDesignee,
-    }),
+    metaJson,
   );
+  mirrorUpsertToSupabase("businesses", {
+    id: biz.id,
+    owner_user_id: biz.ownerUserId,
+    ein: biz.ein,
+    legal_name: biz.legalName,
+    name_control: biz.nameControl,
+    dba: biz.dba ?? null,
+    address_line1: biz.addressLine1,
+    city: biz.city,
+    state: biz.state,
+    zip: biz.zip,
+    signing_authority_name: biz.signingAuthorityName,
+    signing_authority_title: biz.signingAuthorityTitle,
+    phone: biz.phone,
+    metadata_json: metaJson,
+  });
   return biz;
 }
 
@@ -494,6 +553,16 @@ export function upsertVehicle(veh: Vehicle): Vehicle {
   const vinHistory = veh.vinHistory || existing?.vinHistory;
   const activeVin = existing?.vinHistory?.length ? existing.vin : normVin;
 
+  const metaJson = JSON.stringify({
+    originalVin,
+    vinHistory,
+  });
+  const unitVal = veh.unitNumber ?? existing?.unitNumber ?? null;
+  const catVal = veh.defaultWeightCategory || existing?.defaultWeightCategory || "V";
+  const logVal = (veh.isLogging ?? existing?.isLogging) ? 1 : 0;
+  const agVal = (veh.isAgricultural ?? existing?.isAgricultural) ? 1 : 0;
+  const statusVal = veh.status || existing?.status || "ACTIVE";
+
   db.prepare(
     `INSERT OR REPLACE INTO vehicles (id, business_id, vin, unit_number, default_weight_category, is_logging, is_agricultural, status, metadata_json)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -501,16 +570,24 @@ export function upsertVehicle(veh: Vehicle): Vehicle {
     targetId,
     veh.businessId,
     activeVin,
-    veh.unitNumber ?? existing?.unitNumber ?? null,
-    veh.defaultWeightCategory || existing?.defaultWeightCategory || "V",
-    (veh.isLogging ?? existing?.isLogging) ? 1 : 0,
-    (veh.isAgricultural ?? existing?.isAgricultural) ? 1 : 0,
-    veh.status || existing?.status || "ACTIVE",
-    JSON.stringify({
-      originalVin,
-      vinHistory,
-    }),
+    unitVal,
+    catVal,
+    logVal,
+    agVal,
+    statusVal,
+    metaJson,
   );
+  mirrorUpsertToSupabase("vehicles", {
+    id: targetId,
+    business_id: veh.businessId,
+    vin: activeVin,
+    unit_number: unitVal,
+    default_weight_category: catVal,
+    is_logging: logVal,
+    is_agricultural: agVal,
+    status: statusVal,
+    metadata_json: metaJson,
+  });
   return {
     ...veh,
     id: targetId,
@@ -547,12 +624,14 @@ export function applyVinCorrectionToVehicle(params: {
       );
 
     // If a duplicate record was somehow created for corrNorm, remove it before updating existing
+    let deletedDupId: string | undefined;
     if (existing) {
       const dup = bizVehicles.find(
         (v) => v.id !== existing.id && v.vin.toUpperCase() === corrNorm,
       );
       if (dup) {
         db.prepare("DELETE FROM vehicles WHERE id = ?").run(dup.id);
+        deletedDupId = dup.id;
       }
     }
 
@@ -584,6 +663,10 @@ export function applyVinCorrectionToVehicle(params: {
       status: existing?.status ?? "ACTIVE",
     };
 
+    const updatedMetaJson = JSON.stringify({
+      originalVin: updated.originalVin,
+      vinHistory: updated.vinHistory,
+    });
     db.prepare(
       `INSERT OR REPLACE INTO vehicles (id, business_id, vin, unit_number, default_weight_category, is_logging, is_agricultural, status, metadata_json)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -596,13 +679,24 @@ export function applyVinCorrectionToVehicle(params: {
       updated.isLogging ? 1 : 0,
       updated.isAgricultural ? 1 : 0,
       updated.status,
-      JSON.stringify({
-        originalVin: updated.originalVin,
-        vinHistory: updated.vinHistory,
-      }),
+      updatedMetaJson,
     );
 
     db.exec("COMMIT");
+    if (deletedDupId) {
+      mirrorDeleteToSupabase("vehicles", deletedDupId);
+    }
+    mirrorUpsertToSupabase("vehicles", {
+      id: updated.id,
+      business_id: updated.businessId,
+      vin: updated.vin,
+      unit_number: updated.unitNumber ?? null,
+      default_weight_category: updated.defaultWeightCategory,
+      is_logging: updated.isLogging ? 1 : 0,
+      is_agricultural: updated.isAgricultural ? 1 : 0,
+      status: updated.status,
+      metadata_json: updatedMetaJson,
+    });
     return updated;
   } catch (err) {
     db.exec("ROLLBACK");
@@ -723,6 +817,17 @@ export function addNotification(
     0,
     notif.createdAt,
   );
+  mirrorUpsertToSupabase("notifications", {
+    id: notif.id,
+    filing_id: notif.filingId ?? "",
+    channel: notif.channel,
+    recipient: notif.recipient,
+    subject: notif.subject,
+    body: notif.body,
+    attachment_url: notif.attachmentUrl ?? null,
+    read: 0,
+    created_at: notif.createdAt,
+  });
   return notif;
 }
 
@@ -754,6 +859,138 @@ export function addAuditLog(entry: Omit<AuditLog, "id" | "createdAt">) {
     `INSERT INTO audit_logs (id, actor_role, actor_name, action, entity_type, entity_id, details, created_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
   ).run(id, entry.actorRole, entry.actorName, entry.action, entry.entityType, entry.entityId, entry.details, createdAt);
+  mirrorUpsertToSupabase("audit_logs", {
+    id,
+    actor_role: entry.actorRole,
+    actor_name: entry.actorName,
+    action: entry.action,
+    entity_type: entry.entityType,
+    entity_id: entry.entityId,
+    details: entry.details,
+    created_at: createdAt,
+  });
+}
+
+let supabaseHydrated = false;
+
+export async function hydrateFromSupabaseIfNeeded(): Promise<void> {
+  if (supabaseHydrated || !isSupabaseConfigured()) return;
+  supabaseHydrated = true;
+
+  try {
+    const db = getDb();
+    const [users, businesses, vehicles, filings, notifications, auditLogs] = await Promise.all([
+      fetchTableFromSupabase("users"),
+      fetchTableFromSupabase("businesses"),
+      fetchTableFromSupabase("vehicles"),
+      fetchTableFromSupabase("filings"),
+      fetchTableFromSupabase("notifications"),
+      fetchTableFromSupabase("audit_logs"),
+    ]);
+
+    for (const u of users) {
+      db.prepare(
+        `INSERT OR REPLACE INTO users (id, email, name, role, mfa_enabled, created_at, metadata_json)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      ).run(u.id, u.email, u.name, u.role, u.mfa_enabled ?? 0, u.created_at, u.metadata_json ?? null);
+    }
+    for (const b of businesses) {
+      db.prepare(
+        `INSERT OR REPLACE INTO businesses (
+          id, owner_user_id, ein, legal_name, name_control, dba, address_line1, city, state, zip,
+          signing_authority_name, signing_authority_title, phone, metadata_json
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ).run(
+        b.id,
+        b.owner_user_id,
+        b.ein,
+        b.legal_name,
+        b.name_control,
+        b.dba ?? null,
+        b.address_line1,
+        b.city,
+        b.state,
+        b.zip,
+        b.signing_authority_name,
+        b.signing_authority_title,
+        b.phone,
+        b.metadata_json ?? null,
+      );
+    }
+    for (const v of vehicles) {
+      db.prepare(
+        `INSERT OR REPLACE INTO vehicles (
+          id, business_id, vin, unit_number, default_weight_category, is_logging, is_agricultural, status, metadata_json
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ).run(
+        v.id,
+        v.business_id,
+        v.vin,
+        v.unit_number ?? null,
+        v.default_weight_category,
+        v.is_logging ?? 0,
+        v.is_agricultural ?? 0,
+        v.status ?? "ACTIVE",
+        v.metadata_json ?? null,
+      );
+    }
+    for (const f of filings) {
+      db.prepare(
+        `INSERT OR REPLACE INTO filings (
+          id, business_id, form_type, tax_year, first_used_month, address_change, final_return,
+          amended_reason, status, irs_submission_id, mef_xml, rejection_code, rejection_message,
+          pin_signature, total_tax_due, total_credits, net_tax_due, created_at, submitted_at,
+          accepted_at, payload_json
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ).run(
+        f.id,
+        f.business_id,
+        f.form_type,
+        f.tax_year,
+        f.first_used_month,
+        f.address_change ?? 0,
+        f.final_return ?? 0,
+        f.amended_reason ?? null,
+        f.status,
+        f.irs_submission_id ?? null,
+        f.mef_xml ?? null,
+        f.rejection_code ?? null,
+        f.rejection_message ?? null,
+        f.pin_signature ?? null,
+        f.total_tax_due ?? 0,
+        f.total_credits ?? 0,
+        f.net_tax_due ?? 0,
+        f.created_at,
+        f.submitted_at ?? null,
+        f.accepted_at ?? null,
+        f.payload_json ?? "{}",
+      );
+    }
+    for (const n of notifications) {
+      db.prepare(
+        `INSERT OR REPLACE INTO notifications (id, filing_id, channel, recipient, subject, body, attachment_url, read, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ).run(
+        n.id,
+        n.filing_id ?? "",
+        n.channel,
+        n.recipient,
+        n.subject,
+        n.body,
+        n.attachment_url ?? null,
+        n.read ?? 0,
+        n.created_at,
+      );
+    }
+    for (const a of auditLogs) {
+      db.prepare(
+        `INSERT OR REPLACE INTO audit_logs (id, actor_role, actor_name, action, entity_type, entity_id, details, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      ).run(a.id, a.actor_role, a.actor_name, a.action, a.entity_type, a.entity_id, a.details, a.created_at);
+    }
+  } catch (err) {
+    console.error("[Supabase] Hydration failed:", err);
+  }
 }
 
 export function resetAndReseedDatabase() {

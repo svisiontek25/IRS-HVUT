@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getBusinessById, getFilingById, saveFiling, upsertBusiness } from "@/lib/hvut/db";
 import { pdfGenerator } from "@/lib/hvut/filing-service";
+import { uploadFilingPdfToSupabase } from "@/lib/supabase/client";
 import { BusinessEntity, ReturnFiling } from "@/lib/adapters/types";
 
 export async function GET(
@@ -34,6 +35,9 @@ export async function GET(
   }
 
   const pdfBytes = await pdfGenerator.generateForm2290Pdf(filing, business);
+  if (filing.status === "ACCEPTED") {
+    void uploadFilingPdfToSupabase(filing.id, "form2290", pdfBytes);
+  }
   return new NextResponse(Buffer.from(pdfBytes), {
     status: 200,
     headers: {
