@@ -85,7 +85,15 @@ const PUBLIC_NAV = [
   { href: "/tax-calculator", label: "Tax Calculator", icon: Calculator },
 ];
 
-const PUBLIC_ROUTES = ["/", "/login", "/register", "/tax-calculator", "/user-guide"];
+const PUBLIC_ROUTES = [
+  "/",
+  "/login",
+  "/register",
+  "/forgot-password",
+  "/update-password",
+  "/tax-calculator",
+  "/user-guide",
+];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();

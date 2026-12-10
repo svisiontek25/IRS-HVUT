@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { addAuditLog, createUser, listUsers } from "@/lib/hvut/db";
 import { attachSessionCookie, hashPassword, sanitizeUser } from "@/lib/hvut/security";
+import { getSupabaseAdmin } from "@/lib/supabase/client";
 import { User } from "@/lib/adapters/types";
 
 const RegisterSchema = z.object({
@@ -48,6 +49,19 @@ export async function POST(request: Request) {
     };
 
     createUser(user);
+
+    // Also provision user in Supabase Auth so resetPasswordForEmail works seamlessly
+    const supabaseAdmin = getSupabaseAdmin();
+    if (supabaseAdmin) {
+      await supabaseAdmin.auth.admin
+        .createUser({
+          email: user.email,
+          password,
+          email_confirm: true,
+        })
+        .catch(() => {});
+    }
+
     addAuditLog({
       actorRole: "OWNER_OP",
       actorName: user.name,

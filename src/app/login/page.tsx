@@ -9,7 +9,6 @@ import {
   CheckCircle2,
   Eye,
   EyeOff,
-  HelpCircle,
   Lock,
   Mail,
   ShieldCheck,
@@ -27,7 +26,6 @@ function LoginInner() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [rememberDevice, setRememberDevice] = useState(true);
-  const [showForgotHint, setShowForgotHint] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -101,15 +99,6 @@ function LoginInner() {
             </div>
           )}
 
-          {showForgotHint && (
-            <div className="rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900 flex items-start gap-2">
-              <HelpCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-              <div>
-                Please contact the IRS-HVUT Support Desk or register a new account to reset portal access.
-              </div>
-            </div>
-          )}
-
           <form onSubmit={handleLogin} className="space-y-4 text-sm">
             <label className="block space-y-1.5">
               <span className="text-xs font-semibold text-slate-700">
@@ -163,13 +152,12 @@ function LoginInner() {
                 />
                 Remember this device
               </label>
-              <button
-                type="button"
-                onClick={() => setShowForgotHint((prev) => !prev)}
-                className="font-semibold text-[#1e40af] hover:text-[#0f172a] hover:underline cursor-pointer"
+              <Link
+                href="/forgot-password"
+                className="font-semibold text-[#1e40af] hover:text-[#0f172a] hover:underline"
               >
                 Forgot Password?
-              </button>
+              </Link>
             </div>
 
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2">
